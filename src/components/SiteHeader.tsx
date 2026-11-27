@@ -31,7 +31,7 @@ export function SiteFooter() {
     <footer className="footer-dark dark-zone">
       <div className="mx-auto grid max-w-[1240px] gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <img src="/brand/logo.webp" alt="Grupo Educacional San Amaro" width={188} height={40} className="h-10 w-auto" style={{ filter: 'brightness(0) invert(1)' }} />
+          <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={188} height={40} className="h-10 w-auto" />
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed" style={{ color: 'rgba(245,245,243,.6)' }}>
             Formación continua para profesionales de la salud. Seis institutos especializados, un solo propósito: transformar la práctica clínica.
           </p>
