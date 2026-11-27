@@ -28,6 +28,9 @@ describe('listas por perfil (§17)', () => {
 
 describe('parseSubmission', () => {
   const answers = {
+    // Títulos de sección del formulario real: no deben confundirse con las preguntas
+    '2': { name: 'q2_head0', text: 'Datos personales y residencia', type: 'control_head' },
+    '9': { name: 'q9_head7', text: 'Situación profesional y autorización', type: 'control_head' },
     '3': { name: 'q3_fullname1', text: 'Indícanos tu nombre y apellidos', type: 'control_fullname', answer: { first: 'María', last: 'González' }, prettyFormat: 'María González' },
     '4': { name: 'q4_email2', text: 'Indícanos tu correo electrónico', type: 'control_email', answer: 'Maria@Ejemplo.cl' },
     '5': { name: 'q5_phone3', text: 'Indícanos tu número de telefono', type: 'control_phone', answer: { full: '+56 9 1111 2222' } },

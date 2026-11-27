@@ -81,7 +81,9 @@ function texto(a: JfAnswer | undefined): string {
 }
 
 export function parseSubmission(answers: Record<string, JfAnswer>): EnvioParseado {
-  const lista = Object.values(answers ?? {})
+  // Los títulos de sección (control_head) llevan texto como "Situación profesional y autorización"
+  // pero nunca una respuesta: se excluyen para no confundirlos con la pregunta real.
+  const lista = Object.values(answers ?? {}).filter((a) => a.type !== 'control_head' && a.type !== 'control_button')
   const porNombre = (n: string) => lista.find((a) => a.name === n)
   const porTipo = (t: string) => lista.find((a) => a.type === t)
   const porTexto = (re: RegExp) => lista.find((a) => a.text && re.test(a.text))
