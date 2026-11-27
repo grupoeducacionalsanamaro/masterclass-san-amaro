@@ -1,0 +1,44 @@
+# Masterclass — Grupo Educacional San Amaro
+
+Web app para captar leads e inscribir a masterclass gratuitas (Zoom), con panel de administración, formulario Jotform, correos y recordatorios automáticos.
+Especificación completa: [PLAN.md](PLAN.md) (incluye §17: lista de masterclass del formulario sincronizada con el panel y filtrada por perfil).
+
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind v4 · Supabase (Postgres/Auth/Storage/RLS) · Resend + React Email · Jotform · Vercel.
+
+## Estado por fase (PLAN.md §13)
+
+| Fase | Estado |
+|---|---|
+| 0 Base del proyecto | Hecha (compila, lint y tipos limpios). Falta conectar Supabase real y el preview de Vercel |
+| 1 Base de datos | **Aplicada** en el proyecto Supabase `masterclass-san-amaro` (migraciones 0001–0005) y verificada (RLS, permisos anónimos, cupos concurrentes) |
+| 2 Auth y panel | Hecha y **probada en local contra Supabase**: los 3 administradores ingresan; crear/publicar/Zoom/eliminar masterclass funcionan |
+| 3 CRUD masterclass | Hecha en código (crear/editar/duplicar/archivar/eliminar, imagen, cruces, Zoom, auditoría) |
+| 4 Parte pública | Hecha y verificada visualmente (sin datos reales) |
+| 5 Jotform y webhook | Formulario creado y con condiciones por perfil; webhook y sincronización en código — **falta probar con un envío real** |
+| 6 Correos | Plantillas, `.ics` y cancelación en código — falta dominio verificado en Resend |
+| 7 Inscritos y envío manual | Hecha en código |
+| 8 Automatizaciones | Cron y regla de bloqueo por falta de enlace en código |
+| 9 Cierre | Pendiente (pruebas e2e, dominio/DNS, datos reales, manual de uso) |
+
+Pruebas unitarias (`npm test`): 31 pasan (cupos, zona horaria con horario de verano, hora de envío, cruces, slug, plantillas, reglas de automatización, parseo de Jotform y listas por perfil). Las pruebas e2e con Playwright y las de RLS **no están hechas** porque necesitan un Supabase real.
+
+## Puesta en marcha
+
+1. `npm install` y copiar `.env.example` → `.env.local` (rellenar todo).
+2. Crear el proyecto en Supabase y aplicar, en orden, `supabase/migrations/0001…0004`
+   (SQL Editor o `supabase db push`). Crea además el bucket de imágenes (lo hace `0002`).
+3. Crear los administradores: `SEED_ADMINS="Nombre:correo,…"` (+ `SEED_ADMIN_PASSWORD` si se quiere una contraseña común) y
+   `node --env-file=.env.local scripts/seed-admins.mjs`. El panel admite contraseña y enlace por correo. En Supabase Auth → URL Configuration, agregar `NEXT_PUBLIC_SITE_URL/auth/callback`.
+4. Jotform: el formulario ya existe (`JOTFORM_FORM_ID`). Crear una API key (cuenta dueña del formulario) y configurar el webhook
+   `https://<dominio>/api/webhooks/jotform?token=<JOTFORM_WEBHOOK_TOKEN>`. **Hacer un envío de prueba y revisar el formato real** (PLAN.md §8.3).
+5. Resend: verificar el subdominio (SPF, DKIM, DMARC) y fijar `EMAIL_FROM`/`EMAIL_REPLY_TO`. Plan de pago.
+6. Vercel: variables de entorno + `CRON_SECRET`. `vercel.json` programa el cron cada 5 min; **el plan gratuito de Vercel solo permite 1 vez al día**: usar plan Pro o `pg_cron`/cron externo llamando a `/api/cron/envios` con `Authorization: Bearer <CRON_SECRET>`.
+7. Panel: botón **Sincronizar formulario** (lista de Masterclass) para cargar por primera vez las opciones en Jotform.
+
+Scripts: `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`.
+
+## Notas de diseño
+- El enlace de Zoom vive solo en `masterclass_acceso` (RLS solo admin). La web pública lee la vista `masterclasses_publicas`, que no lo incluye. Verificado: el HTML de `/` no contiene `zoom.us`.
+- Cupos a prueba de carreras: función SQL `inscribir()` con bloqueo por masterclass.
+- Colores/tipografía son **provisorios** (faltan logo y marca oficial).
+- `proxy.ts` (antes "middleware") solo hace verificación optimista; cada página y acción del panel vuelve a exigir `admin_users.activo`.
