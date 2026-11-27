@@ -4,6 +4,7 @@ import { slugify, slugUnico } from '../slug'
 import { etiquetaAntes, fechaCL, fromInputLocal, horaCL, momentoEnvio, toInputLocal } from '../time'
 import { renderAsunto, renderCuerpo, validarPlantilla, variablesDesconocidas } from '../templates'
 import { perfilDesdeSituacion } from '../perfiles'
+import { copiaOcultaConfirmacion } from '../env'
 
 describe('cupos', () => {
   it('calcula disponibles y agotada', () => {
@@ -111,6 +112,20 @@ describe('zoom y automatizaciones', () => {
   })
   it('un recordatorio sin enlace requerido sale igual', () => {
     expect(decidirAutomatizacion({ ...base, requiereEnlace: false, tieneEnlace: false, ahora: new Date('2026-12-15T21:05:00Z') }).accion).toBe('enviar')
+  })
+})
+
+describe('copia de la confirmación a los administradores', () => {
+  const antes = process.env.ADMIN_ALERT_EMAILS
+  it('solo la confirmación lleva copia oculta, sin repetir al destinatario', () => {
+    process.env.ADMIN_ALERT_EMAILS = 'a@x.cl, b@x.cl ,c@x.cl'
+    expect(copiaOcultaConfirmacion('confirmacion', 'persona@correo.cl')).toEqual(['a@x.cl', 'b@x.cl', 'c@x.cl'])
+    expect(copiaOcultaConfirmacion('confirmacion', 'B@X.cl')).toEqual(['a@x.cl', 'c@x.cl'])
+    expect(copiaOcultaConfirmacion('recordatorio', 'persona@correo.cl')).toBeUndefined()
+    expect(copiaOcultaConfirmacion('enlace_acceso', 'persona@correo.cl')).toBeUndefined()
+    process.env.ADMIN_ALERT_EMAILS = ''
+    expect(copiaOcultaConfirmacion('confirmacion', 'persona@correo.cl')).toBeUndefined()
+    process.env.ADMIN_ALERT_EMAILS = antes
   })
 })
 

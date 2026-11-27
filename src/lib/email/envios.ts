@@ -3,7 +3,7 @@ import { Resend } from 'resend'
 import { render } from '@react-email/render'
 import { createEvent } from 'ics'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { adminAlertEmails, imagenUrl, siteUrl } from '@/lib/env'
+import { adminAlertEmails, copiaOcultaConfirmacion, imagenUrl, siteUrl } from '@/lib/env'
 import { fechaCL, horaCL } from '@/lib/time'
 import { renderAsunto, renderCuerpo, type Vars } from '@/lib/templates'
 import { CorreoLayout } from './Layout'
@@ -165,6 +165,7 @@ export async function enviarUno(
     const { data, error } = await resend().emails.send({
       from: remitente(),
       to: i.email,
+      bcc: copiaOcultaConfirmacion(tipo, i.email),
       replyTo: process.env.EMAIL_REPLY_TO || undefined,
       subject: asunto,
       html,
