@@ -12,15 +12,10 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="centro">
       <div className="ingreso">
-        <div className="brand" style={{ justifyContent: 'center', padding: 0, display: 'flex', alignItems: 'center', gap: 12, color: '#fff' }}>
-          <span className="mark" style={{ width: 44, height: 44, borderRadius: '50%', background: '#fff', color: '#0d0d0d', display: 'grid', placeItems: 'center', font: '700 15px/1 var(--font-body)' }}>
-            SA
-          </span>
-          <span style={{ font: '600 12px/1.25 var(--font-body)', letterSpacing: '.08em', textTransform: 'uppercase' }}>
-            Grupo Educacional
-            <br />
-            <span style={{ fontWeight: 400, color: '#a7a39b' }}>San Amaro</span>
-          </span>
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 10 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={240} height={51} style={{ width: 'min(240px, 70vw)', height: 'auto' }} />
+          <span style={{ font: '600 11px/1 var(--font-body)', letterSpacing: '.22em', textTransform: 'uppercase', color: '#a7a39b' }}>Masterclass · Panel</span>
         </div>
 
         <div className="tarjeta">

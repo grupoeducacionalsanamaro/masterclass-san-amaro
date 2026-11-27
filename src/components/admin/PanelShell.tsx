@@ -63,11 +63,9 @@ export function PanelShell({ nombre, salir, children }: { nombre: string; salir:
       </a>
       <div className={`app ${abierto ? 'menu-abierto' : ''}`}>
         <div className="movil">
-          <span className="brand">
-            <span className="mark">SA</span>
-            <span className="nombre">
-              Masterclass<span>Panel</span>
-            </span>
+          <span className="brand" style={{ padding: 0 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={150} height={32} style={{ height: 30, width: 'auto' }} />
           </span>
           <button type="button" className="btn" aria-expanded={abierto} aria-controls="menu-lateral" onClick={() => setAbierto((a) => !a)}>
             {abierto ? <X size={18} /> : <Menu size={18} />} Menú
@@ -75,11 +73,10 @@ export function PanelShell({ nombre, salir, children }: { nombre: string; salir:
         </div>
 
         <aside className="side" id="menu-lateral" aria-label="Menú del panel">
-          <Link href="/admin" className="brand">
-            <span className="mark">SA</span>
-            <span className="nombre">
-              Grupo San Amaro<span>Masterclass · Panel</span>
-            </span>
+          <Link href="/admin" className="brand" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }} aria-label="Grupo Educacional San Amaro — inicio del panel">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={190} height={40} style={{ width: 190, height: 'auto' }} />
+            <span className="nombre" style={{ color: 'var(--side-muted)', letterSpacing: '.2em' }}>Masterclass · Panel</span>
           </Link>
           {GRUPOS.map((g, i) => (
             <div key={i}>
