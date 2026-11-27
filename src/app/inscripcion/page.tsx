@@ -61,7 +61,7 @@ export default async function Inscripcion() {
               </div>
             ))}
           </Reveal>
-          <div className="order-1 -mt-14 lg:order-2">
+          <div className="relative z-10 order-1 -mt-14 lg:order-2">
             <div className="reg-card">
               <InscripcionForm opciones={opciones} />
             </div>
