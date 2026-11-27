@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Logo } from '@/components/Logo'
 import { useEffect, useState } from 'react'
 import { Building2, CalendarDays, ExternalLink, History, LayoutDashboard, LogOut, Mail, Menu, Moon, ShieldCheck, Sun, Users, X } from 'lucide-react'
 
@@ -64,8 +65,7 @@ export function PanelShell({ nombre, salir, children }: { nombre: string; salir:
       <div className={`app ${abierto ? 'menu-abierto' : ''}`}>
         <div className="movil">
           <span className="brand" style={{ padding: 0 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={150} height={32} style={{ height: 30, width: 'auto' }} />
+            <Logo alto={34} sobre="oscuro" />
           </span>
           <button type="button" className="btn" aria-expanded={abierto} aria-controls="menu-lateral" onClick={() => setAbierto((a) => !a)}>
             {abierto ? <X size={18} /> : <Menu size={18} />} Menú
@@ -73,10 +73,8 @@ export function PanelShell({ nombre, salir, children }: { nombre: string; salir:
         </div>
 
         <aside className="side" id="menu-lateral" aria-label="Menú del panel">
-          <Link href="/admin" className="brand" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }} aria-label="Grupo Educacional San Amaro — inicio del panel">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={190} height={40} style={{ width: 190, height: 'auto' }} />
-            <span className="nombre" style={{ color: 'var(--side-muted)', letterSpacing: '.2em' }}>Masterclass · Panel</span>
+          <Link href="/admin" className="brand" aria-label="Grupo Educacional San Amaro — inicio del panel">
+            <Logo alto={44} sobre="oscuro" etiqueta="Masterclass · Panel" />
           </Link>
           {GRUPOS.map((g, i) => (
             <div key={i}>

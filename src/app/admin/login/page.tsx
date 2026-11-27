@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { AlertCircle, ArrowRight, MailCheck } from 'lucide-react'
+import { Logo } from '@/components/Logo'
 import { getAdmin } from '@/lib/auth'
 import { iniciarSesion, pedirEnlace } from './actions'
 
@@ -12,10 +13,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="centro">
       <div className="ingreso">
-        <div style={{ display: 'grid', justifyItems: 'center', gap: 10 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={240} height={51} style={{ width: 'min(240px, 70vw)', height: 'auto' }} />
-          <span style={{ font: '600 11px/1 var(--font-body)', letterSpacing: '.22em', textTransform: 'uppercase', color: '#a7a39b' }}>Masterclass · Panel</span>
+        <div style={{ display: 'grid', justifyItems: 'center' }}>
+          <Logo alto={64} sobre="oscuro" etiqueta="Masterclass · Panel" />
         </div>
 
         <div className="tarjeta">

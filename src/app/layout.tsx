@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Fraunces, Inter } from 'next/font/google'
+import { Fraunces, Inter, Montserrat } from 'next/font/google'
 import './globals.css'
 
 const display = Fraunces({
@@ -9,6 +9,7 @@ const display = Fraunces({
   variable: '--font-display',
   display: 'swap',
 })
+const logoFont = Montserrat({ subsets: ['latin'], weight: ['500', '800'], variable: '--font-logo', display: 'swap' })
 const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' })
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export const viewport: Viewport = { themeColor: '#0d0d0d' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${display.variable} ${body.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="es" className={`${display.variable} ${body.variable} ${logoFont.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Tema guardado del panel (claro/oscuro): se aplica antes de pintar para evitar el parpadeo */}
         <script

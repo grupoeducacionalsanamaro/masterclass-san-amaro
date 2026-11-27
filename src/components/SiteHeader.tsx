@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { ArrowRight, Mail } from 'lucide-react'
+import { Logo } from '@/components/Logo'
 
-/* eslint-disable @next/next/no-img-element */
 export function SiteHeader() {
   return (
     <header className="glass-nav">
       <Link href="/" aria-label="Grupo Educacional San Amaro — inicio" className="flex items-center">
-        <img src="/brand/logo.webp" alt="Grupo Educacional San Amaro" className="logo" width={141} height={30} />
+        <Logo alto={42} />
       </Link>
       <nav aria-label="Principal">
         <Link href="/#masterclass" className="hide-m">
@@ -31,7 +31,7 @@ export function SiteFooter() {
     <footer className="footer-dark dark-zone">
       <div className="mx-auto grid max-w-[1240px] gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
-          <img src="/brand/logo-claro.webp" alt="Grupo Educacional San Amaro" width={188} height={40} className="h-10 w-auto" />
+          <Logo alto={52} sobre="oscuro" />
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed" style={{ color: 'rgba(245,245,243,.6)' }}>
             Formación continua para profesionales de la salud. Seis institutos especializados, un solo propósito: transformar la práctica clínica.
           </p>

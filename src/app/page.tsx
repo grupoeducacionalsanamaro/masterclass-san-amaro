@@ -152,7 +152,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
           <Reveal>
             <p className="eyebrow mb-4 text-[color:var(--muted)]">El ecosistema</p>
             <h2 className="h-section max-w-3xl">
-              Institutos, <em>una sola comunidad</em>
+              {institutos.length} Institutos, <em>una sola comunidad</em>
             </h2>
             <p className="mt-4 max-w-xl text-[17px] text-[color:var(--muted)]">Cada masterclass la imparte uno de nuestros institutos especializados.</p>
           </Reveal>

@@ -4,6 +4,7 @@ export const LOGO_INSTITUTO: Record<string, string> = {
   'agc-institute': '/brand/agc.webp',
   'simetria-institute': '/brand/simetria.webp',
   'medical-premier-institute': '/brand/premier.webp',
+  'circulo-society': '/brand/circulo.webp',
 }
 
 export function logoInstituto(slug: string | null | undefined): string | null {
