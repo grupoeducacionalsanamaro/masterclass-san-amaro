@@ -1,4 +1,5 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz'
+import { es } from 'date-fns/locale'
 
 export const TZ = 'America/Santiago'
 
@@ -39,4 +40,18 @@ export function etiquetaAntes(minutos: number): string {
   if (minutos % 1440 === 0) return `${minutos / 1440} día${minutos === 1440 ? '' : 's'}`
   if (minutos % 60 === 0) return `${minutos / 60} h`
   return `${minutos} min`
+}
+
+/** Día y mes corto en español, en hora de Chile (para las fichas de fecha). */
+export function diaMes(d: Date | string): { dia: string; mes: string } {
+  return {
+    dia: formatInTimeZone(new Date(d), TZ, 'd'),
+    mes: formatInTimeZone(new Date(d), TZ, 'MMM', { locale: es }).replace('.', ''),
+  }
+}
+
+/** Fecha larga en español: «martes 15 de diciembre», en hora de Chile. */
+export function fechaLarga(d: Date | string): string {
+  const t = formatInTimeZone(new Date(d), TZ, "EEEE d 'de' MMMM", { locale: es })
+  return t.charAt(0).toUpperCase() + t.slice(1)
 }

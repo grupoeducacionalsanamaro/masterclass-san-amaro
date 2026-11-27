@@ -112,7 +112,7 @@ export default async function Lista({ searchParams }: { searchParams: Promise<SP
                     <td className="p-3">
                       {ocupados.get(f.id) ?? 0} / {f.cupos}
                     </td>
-                    <td className="p-3">{a?.zoom_url?.trim() ? <span className="pill bg-emerald-100 text-emerald-800">Cargado</span> : <span className="pill bg-amber-100 text-amber-800">No cargado</span>}</td>
+                    <td className="p-3">{a?.zoom_url?.trim() ? <span className="pill p-ok">Cargado</span> : <span className="pill p-warn">No cargado</span>}</td>
                     <td className="p-3">
                       <EstadoPill estado={f.estado} />
                     </td>

@@ -88,7 +88,7 @@ async function TabDatos({ m }: { m: Record<string, any> }) { // eslint-disable-l
           ) : null}
         </div>
         <form action={eliminarMasterclass} className="space-y-2 border-t border-line pt-4">
-          <p className="text-sm text-red-800">
+          <p className="text-sm err-ink">
             <b>Eliminar</b> borra la masterclass y todas sus inscripciones y envíos. No se puede deshacer. Si solo quieres ocultarla, usa <b>Archivar</b>.
           </p>
           <input type="hidden" name="id" value={m.id} />
@@ -141,7 +141,7 @@ async function TabCorreos({ id, m, tieneZoom, confirmados }: { id: string; m: { 
             <li key={a.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
               <span className="font-medium">{a.tipo === 'enlace_acceso' ? 'Enlace de acceso' : 'Recordatorio'}</span>
               <span>{etiquetaAntes(a.minutos_antes)} antes</span>
-              {a.requiere_enlace && a.tipo === 'recordatorio' ? <span className="pill bg-sky-100 text-sky-800">con enlace</span> : null}
+              {a.requiere_enlace && a.tipo === 'recordatorio' ? <span className="pill p-info">con enlace</span> : null}
               <EstadoPill estado={a.activa ? a.estado : 'pausada'} />
               <span className="ml-auto flex gap-2">
                 {a.estado !== 'ejecutada' ? (
@@ -194,7 +194,7 @@ async function TabCorreos({ id, m, tieneZoom, confirmados }: { id: string; m: { 
                     <td className="p-2">{e.tipo}{e.reenvio ? ' (reenvío)' : ''}</td>
                     <td className="p-2">{ins?.nombre}<div className="text-xs text-muted">{ins?.email}</div></td>
                     <td className="p-2">{e.origen}</td>
-                    <td className="p-2"><EstadoPill estado={e.estado} />{e.error ? <div className="max-w-xs text-xs text-red-700">{e.error}</div> : null}</td>
+                    <td className="p-2"><EstadoPill estado={e.estado} />{e.error ? <div className="max-w-xs text-xs err-ink">{e.error}</div> : null}</td>
                   </tr>
                 )
               })}
@@ -213,7 +213,7 @@ function TabZoom({ id, zoom, actualizado }: { id: string; zoom: string; actualiz
     <div className="card max-w-2xl space-y-4 p-6">
       <div className="flex items-center gap-3">
         <h2 className="font-semibold text-navy">Enlace de Zoom</h2>
-        {zoom ? <span className="pill bg-emerald-100 text-emerald-800">Enlace cargado</span> : <span className="pill bg-amber-100 text-amber-800">Enlace no cargado</span>}
+        {zoom ? <span className="pill p-ok">Enlace cargado</span> : <span className="pill p-warn">Enlace no cargado</span>}
       </div>
       <p className="text-sm text-muted">
         Se carga un día antes o minutos antes. <b>Nunca</b> se entrega al inscribirse ni aparece en la web pública: solo sale en los correos de recordatorio/acceso que tú envíes (o que se envíen automáticamente si ya está cargado).

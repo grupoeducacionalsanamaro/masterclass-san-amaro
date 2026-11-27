@@ -21,7 +21,7 @@ export default async function Institutos({ searchParams }: { searchParams: Promi
               <input name="nombre" defaultValue={i.nombre} className="input max-w-sm" aria-label="Nombre" />
               <button className="btn btn-ghost">Renombrar</button>
             </form>
-            <span className={`pill ${i.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}`}>{i.activo ? 'Activo' : 'Inactivo'}</span>
+            <span className={`pill ${i.activo ? 'p-ok' : ''}`}>{i.activo ? 'Activo' : 'Inactivo'}</span>
             <form action={mover}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="dir" value="-1" /><button className="btn btn-ghost" disabled={idx === 0} aria-label="Subir">↑</button></form>
             <form action={mover}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="dir" value="1" /><button className="btn btn-ghost" disabled={idx === filas.length - 1} aria-label="Bajar">↓</button></form>
             <form action={alternarInstituto}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="activo" value={i.activo ? '0' : '1'} /><button className="btn btn-ghost">{i.activo ? 'Desactivar' : 'Activar'}</button></form>

@@ -89,7 +89,7 @@ export function EnvioManual({
           </div>
 
           {bloqueado ? (
-            <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+            <p className="aviso err">
               No se puede enviar el enlace de acceso: aún no cargaste el enlace de Zoom (pestaña “Acceso Zoom”).
             </p>
           ) : null}
@@ -135,7 +135,7 @@ export function EnvioManual({
           ) : null}
 
           {msg ? (
-            <p role="status" className={`rounded-lg border p-3 text-sm ${msg.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900'}`}>
+            <p role="status" className={`aviso ${msg.ok ? '' : 'err'}`}>
               {msg.texto}
             </p>
           ) : null}

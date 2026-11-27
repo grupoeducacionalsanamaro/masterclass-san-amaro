@@ -54,7 +54,7 @@ export function TablaInscritos({
           </div>
         ) : null}
       </div>
-      {msg ? <p role="status" className="text-sm text-emerald-800">{msg}</p> : null}
+      {msg ? <p role="status" className="text-sm ok-ink">{msg}</p> : null}
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
@@ -90,7 +90,7 @@ export function TablaInscritos({
                   <td className="p-3">{f.asistio === true ? 'Sí' : f.asistio === false ? 'No' : '—'}</td>
                   <td className="p-3 text-xs">{f.ultimo_envio ? fechaHoraCL(f.ultimo_envio) : '—'}<div className="text-muted">{f.recibio_recordatorio ? 'Recordatorio ✓ ' : ''}{f.recibio_enlace ? 'Enlace ✓' : ''}</div></td>
                   <td className="p-3 whitespace-nowrap">
-                    {f.estado === 'confirmada' ? <button className="text-red-700 hover:underline" onClick={() => estado(f.id, 'cancelar')}>Cancelar</button> : null}
+                    {f.estado === 'confirmada' ? <button className="err-ink hover:underline" onClick={() => estado(f.id, 'cancelar')}>Cancelar</button> : null}
                     {f.estado === 'cancelada' && f.masterclass_id ? <button className="text-navy hover:underline" onClick={() => estado(f.id, 'reactivar')}>Reactivar</button> : null}
                   </td>
                 </tr>

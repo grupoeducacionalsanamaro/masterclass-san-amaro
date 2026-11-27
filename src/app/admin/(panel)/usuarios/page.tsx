@@ -14,7 +14,7 @@ export default async function Usuarios() {
             {(data ?? []).map((u) => (
               <tr key={u.id} className="border-b border-line last:border-0">
                 <td className="p-3 font-medium">{u.nombre}</td><td className="p-3">{u.email}</td>
-                <td className="p-3"><span className={`pill ${u.activo ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}`}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
+                <td className="p-3"><span className={`pill ${u.activo ? 'p-ok' : ''}`}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
               </tr>
             ))}
           </tbody>

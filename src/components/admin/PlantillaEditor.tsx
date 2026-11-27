@@ -40,7 +40,7 @@ export function PlantillaEditor({ tipo, titulo, descripcion, asunto: a0, cuerpo:
             <button type="button" className="btn btn-ghost" disabled={pend} onClick={() => start(async () => setPrevia(await vistaPreviaPlantilla({ tipo, asunto, cuerpo })))}>Vista previa</button>
             <button type="button" className="btn btn-ghost" disabled={pend} onClick={() => start(async () => { const r = await pruebaPlantilla({ tipo, asunto, cuerpo }); setMsg({ ok: r.ok, texto: r.mensaje }) })}>Enviarme una prueba</button>
           </div>
-          {msg ? <p role="status" className={`rounded-lg border p-3 text-sm ${msg.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900'}`}>{msg.texto}</p> : null}
+          {msg ? <p role="status" className={`aviso ${msg.ok ? '' : 'err'}`}>{msg.texto}</p> : null}
           {previa ? (
             <div className="rounded-lg border border-line">
               <p className="border-b border-line bg-paper p-2 text-sm"><b>Asunto:</b> {previa.asunto}</p>

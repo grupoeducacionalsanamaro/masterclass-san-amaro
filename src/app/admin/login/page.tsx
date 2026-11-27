@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { AlertCircle, ArrowRight, MailCheck } from 'lucide-react'
 import { getAdmin } from '@/lib/auth'
 import { iniciarSesion, pedirEnlace } from './actions'
 
@@ -9,37 +10,64 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   if (await getAdmin()) redirect('/admin')
   const { enviado, error } = await searchParams
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-      <div className="card p-8">
-        <h1 className="text-2xl font-bold text-navy">Panel de administración</h1>
-        <p className="mt-1 text-sm text-muted">Masterclass · Grupo Educacional San Amaro</p>
+    <main className="centro">
+      <div className="ingreso">
+        <div className="brand" style={{ justifyContent: 'center', padding: 0, display: 'flex', alignItems: 'center', gap: 12, color: '#fff' }}>
+          <span className="mark" style={{ width: 44, height: 44, borderRadius: '50%', background: '#fff', color: '#0d0d0d', display: 'grid', placeItems: 'center', font: '700 15px/1 var(--font-body)' }}>
+            SA
+          </span>
+          <span style={{ font: '600 12px/1.25 var(--font-body)', letterSpacing: '.08em', textTransform: 'uppercase' }}>
+            Grupo Educacional
+            <br />
+            <span style={{ fontWeight: 400, color: '#a7a39b' }}>San Amaro</span>
+          </span>
+        </div>
 
-        {enviado ? (
-          <p className="mt-6 rounded-lg bg-gold-soft p-4 text-sm">Si tu correo está autorizado, te enviamos un enlace de acceso. Revisa tu bandeja de entrada.</p>
-        ) : (
-          <>
-            <form action={iniciarSesion} className="mt-6 space-y-4">
-              <div>
-                <label htmlFor="email" className="label">Correo electrónico</label>
-                <input id="email" name="email" type="email" required autoComplete="username" className="input" />
-              </div>
-              <div>
-                <label htmlFor="password" className="label">Contraseña</label>
-                <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
-              </div>
-              {error ? <p role="alert" className="text-sm text-red-700">Correo o contraseña incorrectos, o sin acceso al panel.</p> : null}
-              <button className="btn btn-primary w-full" type="submit">Ingresar</button>
-            </form>
+        <div className="tarjeta">
+          <div>
+            <h1>
+              Panel de <em>masterclass</em>
+            </h1>
+            <p style={{ marginTop: 8 }}>Ingresa con tu correo para administrar masterclass, inscritos y correos.</p>
+          </div>
 
-            <details className="mt-6 border-t border-line pt-4 text-sm">
-              <summary className="cursor-pointer text-muted">Prefiero recibir un enlace por correo</summary>
-              <form action={pedirEnlace} className="mt-3 space-y-3">
-                <input name="email" type="email" required placeholder="tu correo" aria-label="Correo para el enlace" className="input" />
-                <button className="btn btn-ghost w-full" type="submit">Enviarme el enlace de acceso</button>
+          {enviado ? (
+            <p className="aviso info" style={{ background: '#14283c', color: '#9cc3e8' }}>
+              <MailCheck size={20} /> Si tu correo está autorizado, te enviamos un enlace de acceso. Revisa tu bandeja de entrada.
+            </p>
+          ) : (
+            <>
+              <form action={iniciarSesion} style={{ display: 'grid', gap: 16 }}>
+                <div>
+                  <label htmlFor="email">Correo electrónico</label>
+                  <input id="email" name="email" type="email" required autoComplete="username" />
+                </div>
+                <div>
+                  <label htmlFor="password">Contraseña</label>
+                  <input id="password" name="password" type="password" required autoComplete="current-password" />
+                </div>
+                {error ? (
+                  <p role="alert" className="aviso err" style={{ background: '#3c1512', color: '#f3a59e' }}>
+                    <AlertCircle size={20} /> Correo o contraseña incorrectos, o sin acceso al panel.
+                  </p>
+                ) : null}
+                <button className="btn btn-white" type="submit">
+                  Ingresar <ArrowRight size={18} className="arrow" />
+                </button>
               </form>
-            </details>
-          </>
-        )}
+
+              <details style={{ borderTop: '1px solid rgba(255,255,255,.1)', paddingTop: 16 }}>
+                <summary style={{ cursor: 'pointer', color: '#a7a39b', fontSize: 14.5 }}>Prefiero recibir un enlace por correo</summary>
+                <form action={pedirEnlace} style={{ display: 'grid', gap: 12, marginTop: 14 }}>
+                  <input name="email" type="email" required placeholder="tu correo" aria-label="Correo para el enlace" />
+                  <button className="btn btn-outline-light" type="submit">
+                    Enviarme el enlace de acceso
+                  </button>
+                </form>
+              </details>
+            </>
+          )}
+        </div>
       </div>
     </main>
   )

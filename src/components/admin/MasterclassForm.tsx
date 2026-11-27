@@ -122,14 +122,14 @@ export function MasterclassForm({ valores, institutos }: { valores: MasterclassV
             <button type="button" className="btn btn-ghost" onClick={() => setQuitar(true)}>Quitar imagen</button>
           </div>
         ) : null}
-        {quitar ? <p className="mb-2 text-sm text-amber-800">La imagen se quitará al guardar.</p> : null}
+        {quitar ? <p className="mb-2 text-sm warn-ink">La imagen se quitará al guardar.</p> : null}
         <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp" className="input" />
       </div>
 
-      {estado.error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">{estado.error}</p> : null}
+      {estado.error ? <p role="alert" className="aviso err">{estado.error}</p> : null}
 
       {estado.avisos?.length ? (
-        <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div role="alert" className="aviso warn !block space-y-2">
           <p className="font-semibold">Revisa antes de guardar:</p>
           <ul className="list-disc pl-5">
             {estado.avisos.map((a, i) => (<li key={i}>{a}</li>))}

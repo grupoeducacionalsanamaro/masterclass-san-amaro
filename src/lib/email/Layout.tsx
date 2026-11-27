@@ -1,8 +1,7 @@
 import { Body, Button, Container, Head, Html, Img, Link, Preview, Section, Text } from '@react-email/components'
 import type { Bloque } from '@/lib/templates'
 
-const AZUL = '#1b2a4a'
-const DORADO = '#b8924a'
+const NEGRO = '#0d0d0d'
 
 export function CorreoLayout({
   preview,
@@ -19,15 +18,15 @@ export function CorreoLayout({
     <Html lang="es">
       <Head />
       <Preview>{preview}</Preview>
-      <Body style={{ backgroundColor: '#f4f1ec', margin: 0, padding: '24px 0', fontFamily: 'Helvetica, Arial, sans-serif' }}>
-        <Container style={{ maxWidth: 560, backgroundColor: '#ffffff', borderRadius: 12, overflow: 'hidden' }}>
-          <Section style={{ backgroundColor: AZUL, padding: '18px 28px' }}>
-            <Text style={{ color: '#fff', fontSize: 16, fontWeight: 700, margin: 0, letterSpacing: 0.3 }}>
+      <Body style={{ backgroundColor: '#f5f5f3', margin: 0, padding: '28px 0', fontFamily: 'Helvetica, Arial, sans-serif' }}>
+        <Container style={{ maxWidth: 560, backgroundColor: '#ffffff', borderRadius: 20, overflow: 'hidden', border: '1px solid #e0e0e0' }}>
+          <Section style={{ backgroundColor: NEGRO, padding: '22px 30px' }}>
+            <Text style={{ color: '#fff', fontSize: 13, fontWeight: 600, margin: 0, letterSpacing: 2, textTransform: 'uppercase' }}>
               Grupo Educacional San Amaro
             </Text>
           </Section>
           {imagen ? <Img src={imagen} alt="" width="560" style={{ display: 'block', width: '100%', height: 'auto' }} /> : null}
-          <Section style={{ padding: '24px 28px' }}>
+          <Section style={{ padding: '30px 30px 26px' }}>
             {alerta ? (
               <Text style={{ color: '#9a3412', fontWeight: 700, fontSize: 13, margin: '0 0 12px' }}>AVISO INTERNO</Text>
             ) : null}
@@ -37,11 +36,11 @@ export function CorreoLayout({
                   <Button
                     href={b.url}
                     style={{
-                      backgroundColor: b.texto.toLowerCase().includes('cancelar') ? '#ffffff' : DORADO,
-                      color: b.texto.toLowerCase().includes('cancelar') ? '#555' : '#fff',
-                      border: b.texto.toLowerCase().includes('cancelar') ? '1px solid #ccc' : 'none',
-                      padding: '12px 24px',
-                      borderRadius: 8,
+                      backgroundColor: b.texto.toLowerCase().includes('cancelar') ? '#ffffff' : NEGRO,
+                      color: b.texto.toLowerCase().includes('cancelar') ? '#45423c' : '#fff',
+                      border: b.texto.toLowerCase().includes('cancelar') ? '1.5px solid #bdbab3' : 'none',
+                      padding: '14px 28px',
+                      borderRadius: 100,
                       fontWeight: 700,
                       fontSize: 15,
                       textDecoration: 'none',
@@ -57,7 +56,7 @@ export function CorreoLayout({
               ),
             )}
           </Section>
-          <Section style={{ backgroundColor: '#faf8f5', padding: '16px 28px' }}>
+          <Section style={{ backgroundColor: '#f5f5f3', padding: '18px 30px' }}>
             <Text style={{ color: '#777', fontSize: 12, margin: 0, lineHeight: '18px' }}>
               Grupo Educacional San Amaro · Chile ·{' '}
               <Link href="https://sanamaro.cl" style={{ color: '#777' }}>

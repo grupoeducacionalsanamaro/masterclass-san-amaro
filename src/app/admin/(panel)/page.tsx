@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import { ArrowRight, BellRing, CalendarDays, Mail, Plus, TriangleAlert, Users } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { requireAdmin } from '@/lib/auth'
 import { fechaHoraCL } from '@/lib/time'
-import { EstadoPill } from '@/components/admin/ui'
+import { EstadoPill, Encabezado } from '@/components/admin/ui'
 import { ocupadosPorMasterclass } from '@/lib/admin-data'
 
 interface Fila {
@@ -15,6 +17,7 @@ interface Fila {
 }
 
 export default async function Dashboard() {
+  const admin = await requireAdmin()
   const supabase = await createClient()
   const ahora = new Date().toISOString()
   const { data } = await supabase
@@ -25,7 +28,6 @@ export default async function Dashboard() {
     .order('fecha_hora')
     .limit(20)
   const filas = (data ?? []) as unknown as Fila[]
-
   const ocupados = await ocupadosPorMasterclass(filas.map((f) => f.id))
   const { count: totalInscritos } = await supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'confirmada')
   const { count: interesados } = await supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'interesado')
@@ -37,88 +39,134 @@ export default async function Dashboard() {
     return Boolean(a?.zoom_url?.trim())
   }
   const alertas = filas.filter((f) => f.estado === 'publicada' && !tieneZoom(f) && new Date(f.fecha_hora).getTime() < en24h)
+  const primerNombre = admin.nombre.split(' ')[0]
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-navy">Panel</h1>
-        <Link href="/admin/masterclasses/nueva" className="btn btn-gold">
-          Nueva masterclass
+    <>
+      <Encabezado titulo="Hola," enfasis={primerNombre} sub="Este es el resumen de tus masterclass, inscritos y envíos pendientes.">
+        <Link href="/admin/masterclasses/nueva" className="btn btn-primary grande">
+          <Plus size={19} /> Nueva masterclass
         </Link>
-      </div>
+      </Encabezado>
 
       {alertas.length ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <p className="font-semibold text-amber-900">Atención: falta el enlace de Zoom</p>
-          <ul className="mt-1 list-disc pl-5 text-sm text-amber-900">
+        <div className="aviso warn !block" role="alert">
+          <p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+            <TriangleAlert size={19} /> Falta el enlace de Zoom
+          </p>
+          <ul style={{ margin: '8px 0 0', paddingLeft: 26 }}>
             {alertas.map((a) => (
               <li key={a.id}>
-                <Link href={`/admin/masterclasses/${a.id}?tab=zoom`} className="underline">
+                <Link href={`/admin/masterclasses/${a.id}?tab=zoom`} style={{ fontWeight: 600 }}>
                   {a.titulo}
                 </Link>{' '}
-                empieza en menos de 24 h ({fechaHoraCL(a.fecha_hora)})
+                empieza en menos de 24 h ({fechaHoraCL(a.fecha_hora)}).
               </li>
             ))}
           </ul>
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Kpi titulo="Próximas masterclass" valor={filas.length} />
-        <Kpi titulo="Inscritos confirmados" valor={totalInscritos ?? 0} />
-        <Kpi titulo="Interesados (futuras instancias)" valor={interesados ?? 0} />
+      <div className="kpis">
+        {[
+          { l: 'Próximas masterclass', v: filas.length, i: CalendarDays },
+          { l: 'Inscritos confirmados', v: totalInscritos ?? 0, i: Users },
+          { l: 'Interesados en futuras fechas', v: interesados ?? 0, i: BellRing },
+        ].map((k, n) => (
+          <div key={k.l} className="card kpi rise" style={{ ['--d' as string]: n }}>
+            <span className="ico">
+              <k.i size={19} />
+            </span>
+            <span className="l">{k.l}</span>
+            <span className="v">{k.v}</span>
+          </div>
+        ))}
       </div>
 
-      <section className="card overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="border-b border-line text-left text-muted">
-            <tr>
-              <th className="p-3">Masterclass</th>
-              <th className="p-3">Fecha (Chile)</th>
-              <th className="p-3">Cupos</th>
-              <th className="p-3">Zoom</th>
-              <th className="p-3">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.length === 0 ? (
+      <section className="card" style={{ padding: 'clamp(16px,2vw,26px)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 6 }}>
+          <h2>
+            Próximas <em>fechas</em>
+          </h2>
+          <Link href="/admin/masterclasses" className="btn chico">
+            Ver todas <ArrowRight size={15} className="arrow" />
+          </Link>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5} className="p-6 text-center text-muted">
-                  No hay masterclass próximas.
-                </td>
+                <th>Masterclass</th>
+                <th>Fecha (Chile)</th>
+                <th>Cupos</th>
+                <th>Zoom</th>
+                <th>Estado</th>
               </tr>
-            ) : (
-              filas.map((f) => (
-                <tr key={f.id} className="border-b border-line last:border-0">
-                  <td className="p-3">
-                    <Link href={`/admin/masterclasses/${f.id}`} className="font-medium text-navy hover:underline">
-                      {f.titulo}
-                    </Link>
-                    <div className="text-xs text-muted">{(Array.isArray(f.instituto) ? f.instituto[0] : f.instituto)?.nombre}</div>
-                  </td>
-                  <td className="p-3">{fechaHoraCL(f.fecha_hora)}</td>
-                  <td className="p-3">
-                    {ocupados.get(f.id) ?? 0} / {f.cupos}
-                  </td>
-                  <td className="p-3">{tieneZoom(f) ? <span className="pill bg-emerald-100 text-emerald-800">Enlace cargado</span> : <span className="pill bg-amber-100 text-amber-800">Enlace no cargado</span>}</td>
-                  <td className="p-3">
-                    <EstadoPill estado={f.estado} />
+            </thead>
+            <tbody>
+              {filas.length === 0 ? (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="vacio">
+                      <strong>Aún no hay masterclass próximas</strong>
+                      Crea la primera para que aparezca en la web pública.
+                    </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                filas.map((f) => {
+                  const oc = ocupados.get(f.id) ?? 0
+                  return (
+                    <tr key={f.id}>
+                      <td>
+                        <Link href={`/admin/masterclasses/${f.id}`} style={{ fontWeight: 600, textDecoration: 'none' }}>
+                          {f.titulo}
+                        </Link>
+                        <div className="muted" style={{ fontSize: 13.5 }}>
+                          {(Array.isArray(f.instituto) ? f.instituto[0] : f.instituto)?.nombre}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{fechaHoraCL(f.fecha_hora)}</td>
+                      <td>
+                        <div className="cup">
+                          <i>
+                            <b style={{ width: `${Math.min(100, (oc / Math.max(f.cupos, 1)) * 100)}%` }} />
+                          </i>
+                          <span>
+                            {oc}/{f.cupos}
+                          </span>
+                        </div>
+                      </td>
+                      <td>{tieneZoom(f) ? <span className="pill p-ok">Cargado</span> : <span className="pill p-warn">Falta</span>}</td>
+                      <td>
+                        <EstadoPill estado={f.estado} />
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
-    </div>
-  )
-}
 
-function Kpi({ titulo, valor }: { titulo: string; valor: number }) {
-  return (
-    <div className="card p-4">
-      <p className="text-sm text-muted">{titulo}</p>
-      <p className="mt-1 text-3xl font-bold text-navy">{valor}</p>
-    </div>
+      <div className="atajos">
+        {[
+          { href: '/admin/inscritos', i: Users, t: 'Ver inscritos', d: 'Filtra, marca asistencia y exporta a CSV' },
+          { href: '/admin/plantillas', i: Mail, t: 'Plantillas de correo', d: 'Edita los textos de confirmación y recordatorio' },
+          { href: '/admin/masterclasses', i: CalendarDays, t: 'Todas las masterclass', d: 'Publica, duplica o archiva' },
+        ].map((a) => (
+          <Link key={a.href} href={a.href} className="atajo">
+            <span className="ico">
+              <a.i size={21} />
+            </span>
+            <span>
+              <strong>{a.t}</strong>
+              <span>{a.d}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </>
   )
 }

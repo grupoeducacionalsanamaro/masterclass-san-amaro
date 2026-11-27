@@ -530,3 +530,13 @@ El formulario de Jotform pregunta **"¿Cuál es la masterclass de tu interés?"*
 - **Respaldo:** si la sincronización falla, se registra en `audit_log`, se alerta a los admins y el panel muestra el botón **"Sincronizar formulario"** para reintentar.
 - **Cupos llenos:** el webhook sigue validando cupos (la lista puede quedar desfasada unos segundos); sin cupo -> `sin_cupo`.
 - Se incorpora a la **Fase 3** (campo "Público objetivo") y a la **Fase 5** (sincronización); se prueba en la Fase 9.
+
+---
+
+## 18. Cambio acordado (2026-11-27): formulario propio y rediseño visual
+
+- **Formulario propio** (`src/components/InscripcionForm.tsx`) en lugar del iframe de Jotform: tres pasos (datos, perfil, confirmar), validación en línea, sin marca ni logos de terceros. Se usa en `/m/[slug]` (masterclass fija) y en `/inscripcion` (el perfil elegido filtra las masterclass disponibles desde la base, más la opción "avísenme").
+- **Jotform queda como respaldo**: la acción `inscribirse` guarda la inscripción en nuestra base (fuente de verdad, cupos atómicos) y crea el envío equivalente en Jotform por API (`lib/jotform-envio.ts`). Si Jotform no responde, la inscripción igual se guarda con un identificador propio (`web-<uuid>`).
+- El webhook de Jotform sigue vigente para envíos hechos directamente en Jotform; ambos caminos comparten `lib/inscripcion.ts`.
+- **Anti-spam** sin reCAPTCHA visible: campo trampa, tiempo mínimo de llenado y límite de intentos por IP. (Cloudflare Turnstile sería el siguiente paso si hubiera spam.)
+- **Diseño**: web pública con la estructura de sanamaro.cl (menú flotante de vidrio, hero con video, marquesina, tarjetas oscuras, Fraunces + Inter, botones en píldora); panel con la estructura del CRM de San Amaro (menú lateral oscuro, tarjetas, KPIs, píldoras de estado, modo claro/oscuro). Logos y video tomados de sanamaro.cl (`public/brand/`).

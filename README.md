@@ -1,7 +1,7 @@
 # Masterclass — Grupo Educacional San Amaro
 
 Web app para captar leads e inscribir a masterclass gratuitas (Zoom), con panel de administración, formulario Jotform, correos y recordatorios automáticos.
-Especificación completa: [PLAN.md](PLAN.md) (incluye §17: lista de masterclass del formulario sincronizada con el panel y filtrada por perfil).
+Especificación completa: [PLAN.md](PLAN.md) (§18: formulario propio y rediseño) (incluye §17: lista de masterclass del formulario sincronizada con el panel y filtrada por perfil).
 
 **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind v4 · Supabase (Postgres/Auth/Storage/RLS) · Resend + React Email · Jotform · Vercel.
 
