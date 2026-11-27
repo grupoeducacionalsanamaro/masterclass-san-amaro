@@ -32,7 +32,7 @@ Pruebas unitarias (`npm test`): 31 pasan (cupos, zona horaria con horario de ver
 4. Jotform: el formulario ya existe (`JOTFORM_FORM_ID`). Crear una API key (cuenta dueña del formulario) y configurar el webhook
    `https://<dominio>/api/webhooks/jotform?token=<JOTFORM_WEBHOOK_TOKEN>`. **Hacer un envío de prueba y revisar el formato real** (PLAN.md §8.3).
 5. Resend: verificar el subdominio (SPF, DKIM, DMARC) y fijar `EMAIL_FROM`/`EMAIL_REPLY_TO`. Plan de pago.
-6. Vercel: variables de entorno + `CRON_SECRET`. `vercel.json` programa el cron cada 5 min; **el plan gratuito de Vercel solo permite 1 vez al día**: usar plan Pro o `pg_cron`/cron externo llamando a `/api/cron/envios` con `Authorization: Bearer <CRON_SECRET>`.
+6. Vercel: variables de entorno + `CRON_SECRET`. El plan Hobby solo permite crons diarios, así que `vercel.json` deja una pasada diaria de respaldo y la ejecución **cada 5 minutos** la hace Supabase (`pg_cron` + `pg_net`, ver `supabase/migrations/0006_cron.sql`) llamando a `/api/cron/envios` con `Authorization: Bearer <CRON_SECRET>`. Con plan Pro de Vercel se puede volver a `*/5 * * * *` en `vercel.json`.
 7. Panel: botón **Sincronizar formulario** (lista de Masterclass) para cargar por primera vez las opciones en Jotform.
 
 Scripts: `npm run dev` · `npm test` · `npm run typecheck` · `npm run lint` · `npm run build`.
