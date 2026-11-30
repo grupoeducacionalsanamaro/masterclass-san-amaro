@@ -20,13 +20,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const m = await masterclassPorSlug(slug)
   if (!m) return { title: 'Masterclass no encontrada' }
-  const img = imagenUrl(m.imagen_path)
-  const desc = (m.descripcion ?? `Masterclass gratuita de ${m.instituto_nombre}`).slice(0, 200)
+  const desc = (m.descripcion ?? `Masterclass gratuita de ${m.instituto_nombre}`).replace(/\s+/g, ' ').slice(0, 200)
+  // Al compartir el enlace se muestra la imagen cargada en el panel; sin imagen, el logo de San Amaro.
+  // ?v= cambia al reemplazar la imagen, para que WhatsApp y las redes no sigan mostrando la anterior.
+  const version = m.imagen_path ? encodeURIComponent(m.imagen_path.split('/').pop() ?? '') : ''
+  const imagen = m.imagen_path
+    ? { url: `/og/m/${m.slug}?v=${version}`, width: 1200, height: 630, alt: m.titulo }
+    : { url: '/brand/og-default.jpg', width: 1200, height: 630, alt: 'Grupo Educacional San Amaro' }
   return {
     title: m.titulo,
     description: desc,
-    openGraph: { title: m.titulo, description: desc, type: 'website', images: img ? [{ url: img }] : undefined },
-    twitter: { card: 'summary_large_image', title: m.titulo, description: desc, images: img ? [img] : undefined },
+    alternates: { canonical: `/m/${m.slug}` },
+    openGraph: { title: m.titulo, description: desc, type: 'website', url: `/m/${m.slug}`, siteName: 'Grupo Educacional San Amaro', locale: 'es_CL', images: [imagen] },
+    twitter: { card: 'summary_large_image', title: m.titulo, description: desc, images: [imagen.url] },
   }
 }
 

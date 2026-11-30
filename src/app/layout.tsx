@@ -16,7 +16,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: { default: 'Masterclass gratuitas | Grupo Educacional San Amaro', template: '%s | Grupo Educacional San Amaro' },
   description: 'Masterclass online y gratuitas para profesionales de la salud, de los institutos del Grupo Educacional San Amaro.',
-  openGraph: { siteName: 'Grupo Educacional San Amaro', locale: 'es_CL', type: 'website' },
+  // Imagen por defecto al compartir cualquier enlace del sitio: el logo de San Amaro.
+  // Las masterclass la reemplazan con su propia imagen (ver app/m/[slug]).
+  openGraph: {
+    siteName: 'Grupo Educacional San Amaro',
+    locale: 'es_CL',
+    type: 'website',
+    images: [{ url: '/brand/og-default.jpg', width: 1200, height: 630, alt: 'Grupo Educacional San Amaro' }],
+  },
+  twitter: { card: 'summary_large_image', images: ['/brand/og-default.jpg'] },
 }
 
 export const viewport: Viewport = { themeColor: '#0d0d0d' }
