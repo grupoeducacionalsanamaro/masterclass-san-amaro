@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/auth'
 import { cerrarSesion } from '../login/actions'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = { title: 'Panel', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: { absolute: 'Panel Masterclass' }, robots: { index: false, follow: false } }
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin()
