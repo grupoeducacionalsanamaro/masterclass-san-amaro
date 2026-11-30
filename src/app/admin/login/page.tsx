@@ -4,7 +4,7 @@ import { Logo } from '@/components/Logo'
 import { getAdmin } from '@/lib/auth'
 import { iniciarSesion, pedirEnlace } from './actions'
 
-export const metadata = { title: { absolute: 'Panel Masterclass' }, robots: { index: false } }
+export const metadata = { title: { absolute: 'Gestión de Masterclass Online' }, robots: { index: false } }
 export const dynamic = 'force-dynamic'
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ enviado?: string; error?: string }> }) {
