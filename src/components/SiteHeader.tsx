@@ -33,7 +33,7 @@ export function SiteFooter() {
         <div>
           <Logo alto={52} sobre="oscuro" />
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed" style={{ color: 'rgba(245,245,243,.6)' }}>
-            Formación continua para profesionales de la salud. Seis institutos especializados, un solo propósito: transformar la práctica clínica.
+            Formación continua para profesionales de la salud. 5 institutos especializados, un solo propósito: transformar la práctica clínica.
           </p>
         </div>
         <div>

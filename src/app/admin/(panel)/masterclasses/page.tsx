@@ -20,7 +20,7 @@ type SP = { instituto?: string; estado?: string; desde?: string; hasta?: string;
 export default async function Lista({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
   const supabase = await createClient()
-  const { data: institutos } = await supabase.from('institutos').select('id, nombre').order('orden')
+  const institutosP = supabase.from('institutos').select('id, nombre').order('orden')
 
   let q = supabase
     .from('masterclasses')
@@ -33,7 +33,7 @@ export default async function Lista({ searchParams }: { searchParams: Promise<SP
   if (sp.desde) q = q.gte('fecha_hora', new Date(`${sp.desde}T00:00:00-03:00`).toISOString())
   if (sp.hasta) q = q.lte('fecha_hora', new Date(`${sp.hasta}T23:59:59-03:00`).toISOString())
   if (sp.q) q = q.ilike('titulo', `%${sp.q.replace(/[%,]/g, ' ')}%`)
-  const { data } = await q
+  const [{ data: institutos }, { data }] = await Promise.all([institutosP, q])
   const filas = (data ?? []) as unknown as Fila[]
   const ocupados = await ocupadosPorMasterclass(filas.map((f) => f.id))
 

@@ -1364,7 +1364,6 @@ select.f-input {
   flex-direction: column;
   gap: 22px;
   max-width: 1440px;
-  animation: fade 0.4s var(--ease-out) both;
 }
 .top {
   display: flex;
@@ -1406,7 +1405,6 @@ select.f-input {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  animation: rise 0.5s var(--ease-soft) both;
 }
 .panel a {
   text-underline-offset: 3px;
@@ -1794,3 +1792,7 @@ select.f-input {
 .atajo .ico { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
 .atajo strong { display: block; font-size: 16px; }
 .atajo span span { display: block; color: var(--muted); font-size: 14px; line-height: 1.3; }
+
+/* Esqueleto de carga del panel (aparece al instante al hacer clic) */
+.sk { background: linear-gradient(90deg, var(--neutral-bg) 25%, color-mix(in srgb, var(--neutral-bg) 55%, var(--paper)) 50%, var(--neutral-bg) 75%); background-size: 200% 100%; border-radius: 12px; animation: shimmer 1.4s ease-in-out infinite; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }

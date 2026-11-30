@@ -4,7 +4,6 @@ import { createClient } from '@/lib/supabase/server'
 import { requireAdmin } from '@/lib/auth'
 import { fechaHoraCL } from '@/lib/time'
 import { EstadoPill, Encabezado } from '@/components/admin/ui'
-import { ocupadosPorMasterclass } from '@/lib/admin-data'
 
 interface Fila {
   id: string
@@ -14,23 +13,27 @@ interface Fila {
   estado: string
   instituto: { nombre: string } | { nombre: string }[] | null
   acceso: { zoom_url: string | null } | { zoom_url: string | null }[] | null
+  ocupadas: { count: number }[] | null
 }
 
 export default async function Dashboard() {
   const admin = await requireAdmin()
   const supabase = await createClient()
   const ahora = new Date().toISOString()
-  const { data } = await supabase
-    .from('masterclasses')
-    .select('id, titulo, fecha_hora, cupos, estado, instituto:institutos(nombre), acceso:masterclass_acceso(zoom_url)')
-    .in('estado', ['publicada', 'borrador'])
-    .gt('fecha_hora', ahora)
-    .order('fecha_hora')
-    .limit(20)
+  // Las tres consultas no dependen entre sí: se lanzan juntas (un solo viaje de espera)
+  const [{ data }, { count: totalInscritos }, { count: interesados }] = await Promise.all([
+    supabase
+      .from('masterclasses')
+      .select('id, titulo, fecha_hora, cupos, estado, instituto:institutos(nombre), acceso:masterclass_acceso(zoom_url), ocupadas:inscripciones(count)')
+      .eq('ocupadas.estado', 'confirmada') // filtra solo lo incrustado: cuenta confirmadas sin otra consulta
+      .in('estado', ['publicada', 'borrador'])
+      .gt('fecha_hora', ahora)
+      .order('fecha_hora')
+      .limit(20),
+    supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'confirmada'),
+    supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'interesado'),
+  ])
   const filas = (data ?? []) as unknown as Fila[]
-  const ocupados = await ocupadosPorMasterclass(filas.map((f) => f.id))
-  const { count: totalInscritos } = await supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'confirmada')
-  const { count: interesados } = await supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'interesado')
 
   // eslint-disable-next-line react-hooks/purity -- página dinámica de servidor: se necesita la hora actual
   const en24h = Date.now() + 24 * 3600_000
@@ -72,8 +75,8 @@ export default async function Dashboard() {
           { l: 'Próximas masterclass', v: filas.length, i: CalendarDays },
           { l: 'Inscritos confirmados', v: totalInscritos ?? 0, i: Users },
           { l: 'Interesados en futuras fechas', v: interesados ?? 0, i: BellRing },
-        ].map((k, n) => (
-          <div key={k.l} className="card kpi rise" style={{ ['--d' as string]: n }}>
+        ].map((k) => (
+          <div key={k.l} className="card kpi">
             <span className="ico">
               <k.i size={19} />
             </span>
@@ -115,7 +118,7 @@ export default async function Dashboard() {
                 </tr>
               ) : (
                 filas.map((f) => {
-                  const oc = ocupados.get(f.id) ?? 0
+                  const oc = f.ocupadas?.[0]?.count ?? 0
                   return (
                     <tr key={f.id}>
                       <td>

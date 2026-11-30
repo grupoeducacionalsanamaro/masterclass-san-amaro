@@ -26,11 +26,13 @@ export default async function Detalle({ params, searchParams }: { params: Promis
   const tab = TABS.some((t) => t.id === sp.tab) ? (sp.tab as string) : 'datos'
   const supabase = await createClient()
 
-  const { data: m } = await supabase.from('masterclasses').select('*').eq('id', id).maybeSingle()
+  const [{ data: m }, { data: acceso }, { count: confirmados }] = await Promise.all([
+    supabase.from('masterclasses').select('*').eq('id', id).maybeSingle(),
+    supabase.from('masterclass_acceso').select('zoom_url, updated_at').eq('masterclass_id', id).maybeSingle(),
+    supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('masterclass_id', id).eq('estado', 'confirmada'),
+  ])
   if (!m) notFound()
-  const { data: acceso } = await supabase.from('masterclass_acceso').select('zoom_url, updated_at').eq('masterclass_id', id).maybeSingle()
   const tieneZoom = Boolean(acceso?.zoom_url?.trim())
-  const { count: confirmados } = await supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('masterclass_id', id).eq('estado', 'confirmada')
 
   return (
     <div className="space-y-5">

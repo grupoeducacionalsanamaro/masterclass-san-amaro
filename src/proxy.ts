@@ -18,9 +18,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   })
-  const { data } = await supabase.auth.getUser()
+  // getClaims valida el JWT localmente y solo refresca la sesión cuando está por vencer
+  const { data } = await supabase.auth.getClaims()
   const { pathname } = request.nextUrl
-  if (pathname.startsWith('/admin') && pathname !== '/admin/login' && !data.user) {
+  if (pathname.startsWith('/admin') && pathname !== '/admin/login' && !data?.claims) {
     const url = request.nextUrl.clone()
     url.pathname = '/admin/login'
     url.search = ''
