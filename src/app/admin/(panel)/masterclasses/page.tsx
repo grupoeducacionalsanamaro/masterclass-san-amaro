@@ -3,11 +3,14 @@ import { createClient } from '@/lib/supabase/server'
 import { ocupadosPorMasterclass } from '@/lib/admin-data'
 import { fechaHoraCL } from '@/lib/time'
 import { Aviso, EstadoPill } from '@/components/admin/ui'
+import { CompartirMasterclass } from '@/components/admin/CompartirMasterclass'
+import { siteUrl } from '@/lib/env'
 import { sincronizarManual } from './actions'
 
 interface Fila {
   id: string
   titulo: string
+  slug: string
   fecha_hora: string
   cupos: number
   estado: string
@@ -24,7 +27,7 @@ export default async function Lista({ searchParams }: { searchParams: Promise<SP
 
   let q = supabase
     .from('masterclasses')
-    .select('id, titulo, fecha_hora, cupos, estado, instituto:institutos(nombre), acceso:masterclass_acceso(zoom_url)')
+    .select('id, titulo, slug, fecha_hora, cupos, estado, instituto:institutos(nombre), acceso:masterclass_acceso(zoom_url)')
     .order('fecha_hora', { ascending: false })
     .limit(200)
   if (sp.instituto) q = q.eq('instituto_id', sp.instituto)
@@ -114,7 +117,10 @@ export default async function Lista({ searchParams }: { searchParams: Promise<SP
                     </td>
                     <td className="p-3">{a?.zoom_url?.trim() ? <span className="pill p-ok">Cargado</span> : <span className="pill p-warn">No cargado</span>}</td>
                     <td className="p-3">
-                      <EstadoPill estado={f.estado} />
+                      <div className="flex items-center gap-2">
+                        <EstadoPill estado={f.estado} />
+                        <CompartirMasterclass url={`${siteUrl()}/m/${f.slug}`} titulo={f.titulo} habilitado={f.estado === 'publicada' || f.estado === 'cerrada'} />
+                      </div>
                     </td>
                   </tr>
                 )

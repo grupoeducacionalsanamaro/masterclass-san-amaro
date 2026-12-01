@@ -1796,3 +1796,27 @@ select.f-input {
 /* Esqueleto de carga del panel (aparece al instante al hacer clic) */
 .sk { background: linear-gradient(90deg, var(--neutral-bg) 25%, color-mix(in srgb, var(--neutral-bg) 55%, var(--paper)) 50%, var(--neutral-bg) 75%); background-size: 200% 100%; border-radius: 12px; animation: shimmer 1.4s ease-in-out infinite; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Botón de ícono y menú flotante (compartir) */
+.icon-btn {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none;
+  border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--paper); color: var(--ink);
+  cursor: pointer;
+  transition: background .18s var(--ease-out), border-color .18s var(--ease-out), transform .18s var(--ease-out);
+}
+.icon-btn:hover:not(:disabled) { border-color: var(--ink); background: var(--canvas); }
+.icon-btn:active:not(:disabled) { transform: scale(.92); }
+.icon-btn[aria-expanded='true'] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+.menu-pop {
+  position: fixed; z-index: 80; min-width: 250px; padding: 8px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: var(--shadow-lg); animation: rise .22s var(--ease-soft) both;
+}
+.menu-pop-url { margin: 4px 10px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-pop-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px;
+  border: 0; border-radius: 10px; background: transparent; color: inherit; font: 500 14.5px/1 var(--font-body), sans-serif;
+  text-align: left; text-decoration: none; cursor: pointer; transition: background .15s;
+}
+.menu-pop-item:hover, .menu-pop-item:focus-visible { background: var(--canvas); }
