@@ -4,6 +4,7 @@ import { slugify, slugUnico } from '../slug'
 import { etiquetaAntes, fechaCL, fromInputLocal, horaCL, momentoEnvio, toInputLocal } from '../time'
 import { renderAsunto, renderCuerpo, validarPlantilla, variablesDesconocidas } from '../templates'
 import { perfilDesdeSituacion } from '../perfiles'
+import { logoInstituto } from '../institutos-marca'
 
 describe('cupos', () => {
   it('calcula disponibles y agotada', () => {
@@ -119,5 +120,26 @@ describe('perfiles', () => {
     expect(perfilDesdeSituacion('Profesional titulado en Medicina')).toBe('medicina')
     expect(perfilDesdeSituacion('Estudiante de pregrado')).toBe('pregrado')
     expect(perfilDesdeSituacion('Nutricionista')).toBe('otras')
+  })
+})
+
+describe('logo del instituto (sigue al nombre, no al identificador)', () => {
+  it('los nombres actuales del panel', () => {
+    expect(logoInstituto('AGC | Instituto Superior de Odontología.')).toBe('/brand/agc.webp')
+    expect(logoInstituto('HARMONY | Instituto Internacional.')).toBe('/brand/harmony.webp')
+    expect(logoInstituto('SIMETRÍA | Academia de Enfermería Dermoestética.')).toBe('/brand/simetria.webp')
+    expect(logoInstituto('PREMIER | Medical Institute')).toBe('/brand/premier.webp')
+    expect(logoInstituto('KINEXIA | Instituto de Formación.')).toBe('/brand/kinexia.webp')
+  })
+  it('los nombres originales también funcionan', () => {
+    expect(logoInstituto('Harmony Institute')).toBe('/brand/harmony.webp')
+    expect(logoInstituto('Simetria Institute')).toBe('/brand/simetria.webp')
+    expect(logoInstituto('Medical Premier Institute')).toBe('/brand/premier.webp')
+    expect(logoInstituto('Circulo Society')).toBe('/brand/circulo.webp')
+  })
+  it('gana la marca que aparece primero y un nombre desconocido no tiene logo', () => {
+    expect(logoInstituto('AGC | Academia Harmony')).toBe('/brand/agc.webp')
+    expect(logoInstituto('Instituto Nuevo')).toBeNull()
+    expect(logoInstituto(null)).toBeNull()
   })
 })

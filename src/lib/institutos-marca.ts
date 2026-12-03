@@ -1,14 +1,30 @@
-// Logos de los institutos (tomados de sanamaro.cl). Los que no tienen logo muestran un monograma.
-export const LOGO_INSTITUTO: Record<string, string> = {
-  'harmony-institute': '/brand/harmony.webp',
-  'agc-institute': '/brand/agc.webp',
-  'simetria-institute': '/brand/simetria.webp',
-  'medical-premier-institute': '/brand/premier.webp',
-  'circulo-society': '/brand/circulo.webp',
+// Logos de los institutos. El logo se elige por el NOMBRE del instituto (lo que ve la gente),
+// no por su identificador interno: si renombran un instituto en el panel, el logo no puede quedar
+// desfasado. Un instituto cuyo nombre no coincide con ninguno muestra un monograma.
+const LOGOS: { clave: string; archivo: string }[] = [
+  { clave: 'harmony', archivo: '/brand/harmony.webp' },
+  { clave: 'simetr', archivo: '/brand/simetria.webp' }, // Simetria / Simetría
+  { clave: 'agc', archivo: '/brand/agc.webp' },
+  { clave: 'premier', archivo: '/brand/premier.webp' },
+  { clave: 'kinexia', archivo: '/brand/kinexia.webp' },
+  { clave: 'koncepto', archivo: '/brand/koncepto.webp' },
+  { clave: 'circulo', archivo: '/brand/circulo.webp' }, // Círculo / Circulo
+]
+
+function normalizar(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
-export function logoInstituto(slug: string | null | undefined): string | null {
-  return slug ? (LOGO_INSTITUTO[slug] ?? null) : null
+/** Logo del instituto según su nombre (gana la marca que aparece primero, p. ej. «AGC | Instituto…»). */
+export function logoInstituto(nombre: string | null | undefined): string | null {
+  if (!nombre) return null
+  const n = normalizar(nombre)
+  let mejor: { pos: number; archivo: string } | null = null
+  for (const l of LOGOS) {
+    const pos = n.indexOf(l.clave)
+    if (pos >= 0 && (!mejor || pos < mejor.pos)) mejor = { pos, archivo: l.archivo }
+  }
+  return mejor?.archivo ?? null
 }
 
 export function inicial(nombre: string): string {

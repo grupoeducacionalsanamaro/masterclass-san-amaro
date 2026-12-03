@@ -158,7 +158,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ i
           </Reveal>
           <div className="mt-11 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
             {institutos.map((i, k) => {
-              const logo = logoInstituto(i.slug)
+              const logo = logoInstituto(i.nombre)
               return (
                 <Reveal key={i.id} delay={k}>
                   <Link href={`/?instituto=${i.slug}#masterclass`} className="inst-logo group" aria-label={i.nombre} title={i.nombre}>

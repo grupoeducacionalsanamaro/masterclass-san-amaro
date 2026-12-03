@@ -8,7 +8,7 @@ import type { MasterclassPublica } from '@/lib/publico'
 /* eslint-disable @next/next/no-img-element */
 export function MasterclassCard({ m }: { m: MasterclassPublica }) {
   const img = imagenUrl(m.imagen_path)
-  const logo = logoInstituto(m.instituto_slug)
+  const logo = logoInstituto(m.instituto_nombre)
   const agotada = m.cupos_disponibles <= 0
   const { dia, mes } = diaMes(m.fecha_hora)
   const ocupado = Math.min(100, Math.round((m.cupos_ocupados / Math.max(m.cupos, 1)) * 100))

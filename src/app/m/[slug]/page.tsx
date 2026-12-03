@@ -42,7 +42,7 @@ export default async function MasterclassPage({ params }: Props) {
   if (!m) notFound()
 
   const img = imagenUrl(m.imagen_path)
-  const logo = logoInstituto(m.instituto_slug)
+  const logo = logoInstituto(m.instituto_nombre)
   const pasada = haIniciado(m.fecha_hora)
   const agotada = m.cupos_disponibles <= 0
   const abierta = m.estado === 'publicada' && !pasada && !agotada
