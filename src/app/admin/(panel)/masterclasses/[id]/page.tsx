@@ -141,9 +141,9 @@ async function TabCorreos({ id, m, tieneZoom, confirmados }: { id: string; m: { 
           {(autos ?? []).length === 0 ? <li className="py-3 text-sm text-muted">Sin reglas. Agrega una abajo (sugerido: recordatorio 24 h y 1 h antes).</li> : null}
           {(autos ?? []).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-              <span className="font-medium">{a.tipo === 'enlace_acceso' ? 'Enlace de acceso' : 'Recordatorio'}</span>
+              <span className="font-medium">{a.tipo === 'enlace_acceso' ? 'Enlace de acceso' : a.tipo === 'personalizado' ? 'Mensaje personalizado' : 'Recordatorio'}</span>
               <span>{etiquetaAntes(a.minutos_antes)} antes</span>
-              {a.requiere_enlace && a.tipo === 'recordatorio' ? <span className="pill p-info">con enlace</span> : null}
+              {a.requiere_enlace && a.tipo !== 'enlace_acceso' ? <span className="pill p-info">con enlace</span> : null}
               <EstadoPill estado={a.activa ? a.estado : 'pausada'} />
               <span className="ml-auto flex gap-2">
                 {a.estado !== 'ejecutada' ? (
@@ -163,12 +163,12 @@ async function TabCorreos({ id, m, tieneZoom, confirmados }: { id: string; m: { 
         <form action={agregarAutomatizacion} className="flex flex-wrap items-end gap-3 border-t border-line pt-4 text-sm">
           <input type="hidden" name="id" value={id} />
           <div><label className="label" htmlFor="a-tipo">Enviar</label>
-            <select id="a-tipo" name="tipo" className="input"><option value="recordatorio">Recordatorio</option><option value="enlace_acceso">Enlace de acceso</option></select></div>
+            <select id="a-tipo" name="tipo" className="input"><option value="recordatorio">Recordatorio</option><option value="enlace_acceso">Enlace de acceso</option><option value="personalizado">Mensaje personalizado</option></select></div>
           <div><label className="label" htmlFor="a-cant">Antes del inicio</label>
             <input id="a-cant" name="cantidad" type="number" min={1} defaultValue={24} className="input w-24" /></div>
           <div><label className="label" htmlFor="a-uni">&nbsp;</label>
             <select id="a-uni" name="unidad" defaultValue="horas" className="input"><option value="minutos">minutos</option><option value="horas">horas</option><option value="dias">días</option></select></div>
-          <label className="flex items-center gap-2 pb-2"><input type="checkbox" name="requiere_enlace" /> El recordatorio exige enlace de Zoom</label>
+          <label className="flex items-center gap-2 pb-2"><input type="checkbox" name="requiere_enlace" /> El recordatorio o mensaje exige enlace de Zoom</label>
           <button className="btn btn-primary">Agregar regla</button>
         </form>
       </section>

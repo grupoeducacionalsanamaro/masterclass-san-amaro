@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { enviarAlertaAdmin, enviarLote } from '@/lib/email/envios'
 import { decidirAutomatizacion } from '@/lib/rules'
 import { audit } from '@/lib/audit'
+import { requiereZoom } from '@/lib/templates'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -20,7 +21,7 @@ function autorizado(req: Request): boolean {
 interface Fila {
   id: string
   masterclass_id: string
-  tipo: 'recordatorio' | 'enlace_acceso'
+  tipo: 'recordatorio' | 'enlace_acceso' | 'personalizado'
   minutos_antes: number
   requiere_enlace: boolean
   estado: string
@@ -61,11 +62,17 @@ export async function GET(req: Request) {
     if (mc.estado !== 'publicada') continue
 
     const { data: acceso } = await db.from('masterclass_acceso').select('zoom_url').eq('masterclass_id', f.masterclass_id).maybeSingle()
+    // Un mensaje personalizado que usa {enlace_zoom} también espera a que el Zoom esté cargado
+    let usaZoom = false
+    if (f.tipo === 'personalizado') {
+      const { data: pl } = await db.from('plantillas_correo').select('asunto, cuerpo').eq('tipo', 'personalizado').maybeSingle()
+      usaZoom = pl ? requiereZoom(`${pl.asunto}\n${pl.cuerpo}`) : false
+    }
     const decision = decidirAutomatizacion({
       ahora,
       fechaHora: new Date(mc.fecha_hora),
       minutosAntes: f.minutos_antes,
-      requiereEnlace: f.tipo === 'enlace_acceso' || f.requiere_enlace,
+      requiereEnlace: f.tipo === 'enlace_acceso' || f.requiere_enlace || usaZoom,
       tieneEnlace: Boolean(acceso?.zoom_url?.trim()),
     })
 

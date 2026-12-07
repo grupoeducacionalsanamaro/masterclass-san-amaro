@@ -251,7 +251,7 @@ export async function guardarZoom(form: FormData) {
 
 const Auto = z.object({
   id: z.string().uuid(),
-  tipo: z.enum(['recordatorio', 'enlace_acceso']),
+  tipo: z.enum(['recordatorio', 'enlace_acceso', 'personalizado']),
   cantidad: z.coerce.number().int().min(1).max(100000),
   unidad: z.enum(['minutos', 'horas', 'dias']),
   requiere_enlace: z.string().optional(),
