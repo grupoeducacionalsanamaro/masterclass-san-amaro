@@ -1820,3 +1820,18 @@ select.f-input {
   text-align: left; text-decoration: none; cursor: pointer; transition: background .15s;
 }
 .menu-pop-item:hover, .menu-pop-item:focus-visible { background: var(--canvas); }
+
+/* Selector de etiquetas del editor de correos */
+.sel-etiquetas { width: min(380px, calc(100vw - 16px)); overflow-y: auto; padding: 10px; }
+.sel-grupo + .sel-grupo { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.sel-titulo { display: flex; align-items: center; gap: 6px; margin: 6px 10px 4px; font: 600 11px/1 var(--font-body), sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sel-item { min-height: 46px; height: auto; padding: 8px 12px; }
+.sel-item span { display: grid; gap: 3px; }
+.sel-item b { font-weight: 600; font-size: 14px; }
+.sel-item small { color: var(--muted); font-size: 12.5px; font-weight: 400; }
+.sel-form { display: grid; gap: 6px; padding: 4px; }
+.sel-form label { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.sel-atajos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.sel-atajos .chip { padding: 5px 12px; font-size: 13px; }
+.sel-error { margin: 2px 0 0; font-size: 13px; font-weight: 500; color: var(--bad-ink); }
+.sel-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }

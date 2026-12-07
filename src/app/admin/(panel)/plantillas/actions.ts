@@ -9,7 +9,7 @@ import { CorreoLayout } from '@/lib/email/Layout'
 import { enviarPrueba } from '@/lib/email/envios'
 import { renderAsunto, renderCuerpo, validarPlantilla, VARIABLES_EJEMPLO } from '@/lib/templates'
 
-const Tipo = z.enum(['confirmacion', 'recordatorio', 'enlace_acceso', 'sin_cupo', 'cancelacion', 'alerta_admin', 'cambio_fecha'])
+const Tipo = z.enum(['confirmacion', 'recordatorio', 'enlace_acceso', 'sin_cupo', 'cancelacion', 'alerta_admin', 'cambio_fecha', 'personalizado'])
 const Datos = z.object({ tipo: Tipo, asunto: z.string().trim().max(300), cuerpo: z.string().trim().max(20000) })
 
 export async function guardarPlantilla(input: { tipo: string; asunto: string; cuerpo: string }): Promise<{ ok: boolean; errores: string[] }> {
@@ -29,7 +29,7 @@ export async function guardarPlantilla(input: { tipo: string; asunto: string; cu
 export async function vistaPreviaPlantilla(input: { tipo: string; asunto: string; cuerpo: string }): Promise<{ asunto: string; html: string }> {
   await assertAdmin()
   const p = Datos.parse(input)
-  const vars = p.tipo === 'recordatorio' || p.tipo === 'enlace_acceso' ? VARIABLES_EJEMPLO : { ...VARIABLES_EJEMPLO, enlace_zoom: undefined }
+  const vars = p.tipo === 'recordatorio' || p.tipo === 'enlace_acceso' || p.tipo === 'personalizado' ? VARIABLES_EJEMPLO : { ...VARIABLES_EJEMPLO, enlace_zoom: undefined }
   const asunto = renderAsunto(p.asunto, vars)
   const html = await render(CorreoLayout({ preview: asunto, bloques: renderCuerpo(p.cuerpo, vars), alerta: p.tipo === 'alerta_admin' }))
   return { asunto, html }

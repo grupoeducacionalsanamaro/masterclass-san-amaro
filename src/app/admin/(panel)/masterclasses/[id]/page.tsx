@@ -193,7 +193,7 @@ async function TabCorreos({ id, m, tieneZoom, confirmados }: { id: string; m: { 
                 return (
                   <tr key={e.id} className="border-b border-line last:border-0">
                     <td className="p-2 whitespace-nowrap">{fechaHoraCL(e.enviado_en ?? e.created_at)}</td>
-                    <td className="p-2">{e.tipo}{e.reenvio ? ' (reenvío)' : ''}</td>
+                    <td className="p-2">{e.tipo === 'personalizado' ? 'mensaje personalizado' : e.tipo}{e.reenvio && e.tipo !== 'personalizado' ? ' (reenvío)' : ''}</td>
                     <td className="p-2">{ins?.nombre}<div className="text-xs text-muted">{ins?.email}</div></td>
                     <td className="p-2">{e.origen}</td>
                     <td className="p-2"><EstadoPill estado={e.estado} />{e.error ? <div className="max-w-xs text-xs err-ink">{e.error}</div> : null}</td>

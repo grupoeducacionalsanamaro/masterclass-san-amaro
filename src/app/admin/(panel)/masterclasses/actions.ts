@@ -305,17 +305,21 @@ export interface ResultadoManual {
 
 const Envio = z.object({
   id: z.string().uuid(),
-  tipo: z.enum(['recordatorio', 'enlace_acceso']),
+  tipo: z.enum(['recordatorio', 'enlace_acceso', 'personalizado']),
   ids: z.array(z.string().uuid()).optional(),
   reenvio: z.boolean().optional(),
+  /** Texto propio de este envío (solo mensaje personalizado) */
+  asunto: z.string().max(300).optional(),
+  cuerpo: z.string().max(20000).optional(),
 })
 
 export async function enviarManual(input: z.infer<typeof Envio>): Promise<ResultadoManual> {
   const admin = await assertAdmin()
   const p = Envio.safeParse(input)
   if (!p.success) return { ok: false, mensaje: 'Datos inválidos' }
-  const r = await enviarLote(p.data.id, p.data.tipo, p.data.ids?.length ? p.data.ids : null, { origen: 'manual', userId: admin.id, reenvio: p.data.reenvio })
-  await audit({ userId: admin.id, accion: 'enviar_correo', entidad: 'masterclass', entidadId: p.data.id, despues: { tipo: p.data.tipo, reenvio: Boolean(p.data.reenvio), ...r } })
+  const plantilla = p.data.tipo === 'personalizado' && p.data.asunto !== undefined && p.data.cuerpo !== undefined ? { asunto: p.data.asunto, cuerpo: p.data.cuerpo } : undefined
+  const r = await enviarLote(p.data.id, p.data.tipo, p.data.ids?.length ? p.data.ids : null, { origen: 'manual', userId: admin.id, reenvio: p.data.reenvio, plantilla })
+  await audit({ userId: admin.id, accion: 'enviar_correo', entidad: 'masterclass', entidadId: p.data.id, despues: { tipo: p.data.tipo, reenvio: Boolean(p.data.reenvio), ...(plantilla ? { asunto: plantilla.asunto } : {}), ...r } })
   if (r.detalle) return { ok: false, mensaje: r.detalle }
   return {
     ok: r.errores === 0,
@@ -323,9 +327,15 @@ export async function enviarManual(input: z.infer<typeof Envio>): Promise<Result
   }
 }
 
-export async function enviarPruebaManual(input: { id: string; tipo: 'recordatorio' | 'enlace_acceso' | 'confirmacion' }): Promise<ResultadoManual> {
+export async function enviarPruebaManual(input: {
+  id: string
+  tipo: 'recordatorio' | 'enlace_acceso' | 'confirmacion' | 'personalizado'
+  asunto?: string
+  cuerpo?: string
+}): Promise<ResultadoManual> {
   const admin = await assertAdmin()
-  const r = await enviarPrueba(input.tipo, input.id, admin.email)
+  const plantilla = input.asunto !== undefined && input.cuerpo !== undefined ? { asunto: input.asunto.slice(0, 300), cuerpo: input.cuerpo.slice(0, 20000) } : undefined
+  const r = await enviarPrueba(input.tipo, input.id, admin.email, plantilla)
   return r.ok ? { ok: true, mensaje: `Prueba enviada a ${admin.email}` } : { ok: false, mensaje: r.error ?? 'No se pudo enviar' }
 }
 

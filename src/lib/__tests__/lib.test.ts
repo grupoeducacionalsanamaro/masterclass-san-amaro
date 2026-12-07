@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cruces, cuposDisponibles, decidirAutomatizacion, esUrlZoom, estaAgotada, seCruzan } from '../rules'
 import { slugify, slugUnico } from '../slug'
 import { etiquetaAntes, fechaCL, fromInputLocal, horaCL, momentoEnvio, toInputLocal } from '../time'
-import { renderAsunto, renderCuerpo, validarPlantilla, variablesDesconocidas } from '../templates'
+import { enlacesInvalidos, partesDeTexto, renderAsunto, renderCuerpo, requiereZoom, urlSegura, validarPlantilla, variablesDesconocidas } from '../templates'
 import { perfilDesdeSituacion } from '../perfiles'
 import { logoInstituto } from '../institutos-marca'
 
@@ -141,5 +141,53 @@ describe('logo del instituto (sigue al nombre, no al identificador)', () => {
     expect(logoInstituto('AGC | Academia Harmony')).toBe('/brand/agc.webp')
     expect(logoInstituto('Instituto Nuevo')).toBeNull()
     expect(logoInstituto(null)).toBeNull()
+  })
+})
+
+describe('enlaces en los correos', () => {
+  it('solo acepta direcciones seguras', () => {
+    expect(urlSegura('https://sanamaro.cl/m/x')).toBe('https://sanamaro.cl/m/x')
+    expect(urlSegura('www.sanamaro.cl')).toBe('https://www.sanamaro.cl/')
+    expect(urlSegura('mailto:admision@sanamaro.cl')).toBe('mailto:admision@sanamaro.cl')
+    expect(urlSegura('javascript:alert(1)')).toBeNull()
+    expect(urlSegura('data:text/html,hola')).toBeNull()
+    expect(urlSegura('sanamaro.cl')).toBeNull()
+    expect(urlSegura('https://con espacio.cl')).toBeNull()
+  })
+  it('convierte [texto](url) y direcciones sueltas en enlaces', () => {
+    const p = partesDeTexto('Mira [el programa](https://sanamaro.cl/p) o https://sanamaro.cl/q. Gracias')
+    const enlaces = p.filter((x) => x.t === 'enlace')
+    expect(enlaces.map((x) => (x as { url: string }).url)).toEqual(['https://sanamaro.cl/p', 'https://sanamaro.cl/q'])
+    expect(p.map((x) => x.v).join('')).toContain('el programa')
+    // el punto final de la frase no forma parte de la dirección
+    const ultimoEnlace = p.map((x) => x.t).lastIndexOf('enlace')
+    expect(p.slice(ultimoEnlace + 1).map((x) => x.v).join('')).toBe('. Gracias')
+  })
+  it('una dirección no segura queda como texto, sin enlace', () => {
+    const p = partesDeTexto('[clic](javascript:alert(1))')
+    expect(p.some((x) => x.t === 'enlace')).toBe(false)
+  })
+  it('los botones llevan su dirección y descartan las inseguras', () => {
+    const ok = renderCuerpo('Hola\n\n[boton: Ver | https://sanamaro.cl]', { nombre: 'Ana' })
+    expect(ok.find((b) => b.tipo === 'boton')).toMatchObject({ texto: 'Ver', url: 'https://sanamaro.cl/' })
+    const mal = renderCuerpo('[boton: Ver | javascript:alert(1)]', {})
+    expect(mal.some((b) => b.tipo === 'boton')).toBe(false)
+  })
+  it('una variable dentro del botón se completa al enviar', () => {
+    const b = renderCuerpo('[boton: Cancelar | {enlace_cancelar}]', { enlace_cancelar: 'https://x.cl/cancelar/1' })
+    expect(b[0]).toMatchObject({ tipo: 'boton', url: 'https://x.cl/cancelar/1' })
+  })
+  it('valida al guardar: detecta enlaces malos pero acepta variables', () => {
+    expect(enlacesInvalidos('[boton: A | {enlace_zoom}] [x](https://ok.cl)')).toEqual([])
+    expect(enlacesInvalidos('[boton: A | ftp://malo]')).toEqual(['ftp://malo'])
+    expect(validarPlantilla('Asunto', '[boton: A | sin-esquema.cl]').join(' ')).toContain('Enlace no válido')
+  })
+  it('detecta cuando el mensaje exige el Zoom', () => {
+    expect(requiereZoom('Entra aquí: {enlace_zoom}')).toBe(true)
+    expect(requiereZoom('[[si_enlace]]Entra: {enlace_zoom}[[/si_enlace]]')).toBe(false)
+    expect(requiereZoom('Hola {nombre}')).toBe(false)
+  })
+  it('la etiqueta {enlace_masterclass} es válida', () => {
+    expect(variablesDesconocidas('Mira {enlace_masterclass}')).toEqual([])
   })
 })

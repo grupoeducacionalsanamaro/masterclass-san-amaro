@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { guardarPlantilla, pruebaPlantilla, vistaPreviaPlantilla } from '@/app/admin/(panel)/plantillas/actions'
-import { VARIABLES } from '@/lib/templates'
+import { SelectorEtiquetas } from '@/components/admin/SelectorEtiquetas'
 
 export function PlantillaEditor({ tipo, titulo, descripcion, asunto: a0, cuerpo: c0 }: { tipo: string; titulo: string; descripcion: string; asunto: string; cuerpo: string }) {
   const [asunto, setAsunto] = useState(a0)
@@ -11,6 +11,7 @@ export function PlantillaEditor({ tipo, titulo, descripcion, asunto: a0, cuerpo:
   const [previa, setPrevia] = useState<{ asunto: string; html: string } | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null)
   const [pend, start] = useTransition()
+  const area = useRef<HTMLTextAreaElement>(null)
 
   return (
     <section className="card p-5">
@@ -29,12 +30,20 @@ export function PlantillaEditor({ tipo, titulo, descripcion, asunto: a0, cuerpo:
             <input id={`as-${tipo}`} className="input" value={asunto} onChange={(e) => setAsunto(e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor={`cu-${tipo}`}>Cuerpo</label>
-            <textarea id={`cu-${tipo}`} rows={12} className="input font-mono" value={cuerpo} onChange={(e) => setCuerpo(e.target.value)} />
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <label className="label !mb-0" htmlFor={`cu-${tipo}`}>Mensaje</label>
+              <SelectorEtiquetas textarea={area} onCambio={setCuerpo} />
+            </div>
+            <textarea ref={area} id={`cu-${tipo}`} rows={12} className="input" value={cuerpo} onChange={(e) => setCuerpo(e.target.value)} />
           </div>
-          <p className="text-xs text-muted">
-            Variables: {VARIABLES.map((v) => `{${v}}`).join(' ')} · Bloques: [[si_enlace]]…[[/si_enlace]] y [[no_enlace]]…[[/no_enlace]] · Botón: [boton: Texto | {'{enlace_zoom}'}] · Párrafos separados por una línea en blanco.
-          </p>
+          <details className="text-sm text-muted">
+            <summary>¿Cómo funciona?</summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              <li>Con <b>Insertar etiqueta</b> agregas datos que se completan solos (nombre, fecha, hora…) y botones. Se insertan donde está el cursor.</li>
+              <li>Los <b>botones</b> y los <b>enlaces</b> llevan a la dirección que indiques. También puedes pegar una dirección <code>https://…</code> y quedará como enlace.</li>
+              <li>Separa los párrafos con una línea en blanco.</li>
+            </ul>
+          </details>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" disabled={pend} onClick={() => start(async () => { const r = await guardarPlantilla({ tipo, asunto, cuerpo }); setMsg({ ok: r.ok, texto: r.ok ? 'Plantilla guardada' : r.errores.join(' ') }) })}>Guardar</button>
             <button type="button" className="btn btn-ghost" disabled={pend} onClick={() => start(async () => setPrevia(await vistaPreviaPlantilla({ tipo, asunto, cuerpo })))}>Vista previa</button>

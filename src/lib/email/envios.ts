@@ -5,7 +5,7 @@ import { createEvent } from 'ics'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { adminAlertEmails, imagenUrl, siteUrl } from '@/lib/env'
 import { fechaCL, horaCL } from '@/lib/time'
-import { renderAsunto, renderCuerpo, type Vars } from '@/lib/templates'
+import { renderAsunto, renderCuerpo, requiereZoom, validarPlantilla, type Vars } from '@/lib/templates'
 import { CorreoLayout } from './Layout'
 
 export type TipoCorreo =
@@ -16,9 +16,10 @@ export type TipoCorreo =
   | 'cancelacion'
   | 'alerta_admin'
   | 'cambio_fecha'
+  | 'personalizado'
 
 /** Solo estos tipos pueden llevar el enlace de Zoom (PLAN.md §10). */
-const TIPOS_CON_ZOOM: TipoCorreo[] = ['recordatorio', 'enlace_acceso']
+const TIPOS_CON_ZOOM: TipoCorreo[] = ['recordatorio', 'enlace_acceso', 'personalizado']
 
 export interface MasterclassCtx {
   id: string
@@ -43,6 +44,8 @@ interface Opts {
   userId?: string | null
   reenvio?: boolean
   automatizacionId?: string | null
+  /** Texto propio para este envío (mensaje personalizado); si no, se usa la plantilla guardada. */
+  plantilla?: { asunto: string; cuerpo: string }
 }
 
 export interface ResultadoEnvio {
@@ -90,6 +93,7 @@ export function construirVars(tipo: TipoCorreo, m: MasterclassCtx, i: Inscripcio
     hora: horaCL(m.fecha_hora),
     enlace_zoom: TIPOS_CON_ZOOM.includes(tipo) && zoom ? zoom : undefined,
     enlace_cancelar: i ? `${siteUrl()}/cancelar/${i.cancel_token}` : '',
+    enlace_masterclass: `${siteUrl()}/m/${m.slug}`,
   }
 }
 
@@ -193,7 +197,7 @@ export async function enviarConfirmacion(inscripcionId: string, reenvio = false)
 /** Envío en lote a los inscritos confirmados de una masterclass (manual o automático). */
 export async function enviarLote(
   masterclassId: string,
-  tipo: 'recordatorio' | 'enlace_acceso',
+  tipo: 'recordatorio' | 'enlace_acceso' | 'personalizado',
   inscripcionIds: string[] | null,
   opts: Opts,
 ): Promise<ResultadoEnvio> {
@@ -203,12 +207,24 @@ export async function enviarLote(
   if (tipo === 'enlace_acceso' && !ctx.zoom) {
     return { enviados: 0, errores: 0, omitidos: 0, detalle: 'No se puede enviar el enlace de acceso: falta cargar el enlace de Zoom.' }
   }
+  // Mensaje personalizado: se valida el texto y se exige el Zoom solo si el mensaje lo usa
+  const plantillaPropia = opts.plantilla
+  if (tipo === 'personalizado') {
+    const base = plantillaPropia ?? (await cargarPlantilla(tipo))
+    const errores = validarPlantilla(base.asunto, base.cuerpo)
+    if (errores.length) return { enviados: 0, errores: 0, omitidos: 0, detalle: errores.join(' ') }
+    if (!ctx.zoom && requiereZoom(`${base.asunto}
+${base.cuerpo}`)) {
+      return { enviados: 0, errores: 0, omitidos: 0, detalle: 'Tu mensaje usa el enlace de Zoom, pero aún no lo cargaste (pestaña «Acceso Zoom»). Cárgalo, o envuelve esa parte con «Solo si el Zoom ya está cargado».' }
+    }
+  }
   let q = db.from('inscripciones').select('id, nombre, email, cancel_token').eq('masterclass_id', masterclassId).eq('estado', 'confirmada')
   if (inscripcionIds) q = q.in('id', inscripcionIds)
   const { data: inscritos, error } = await q
   if (error) return { enviados: 0, errores: 0, omitidos: 0, detalle: error.message }
   let lista = (inscritos ?? []) as InscripcionCtx[]
-  const reenvio = opts.reenvio ?? false
+  // Los mensajes personalizados son distintos cada vez: no se bloquean por «ya recibió uno»
+  const reenvio = tipo === 'personalizado' ? true : (opts.reenvio ?? false)
   let omitidos = 0
 
   if (!reenvio && lista.length) {
@@ -226,7 +242,7 @@ export async function enviarLote(
   }
   if (!lista.length) return { enviados: 0, errores: 0, omitidos }
 
-  const plantilla = await cargarPlantilla(tipo)
+  const plantilla = plantillaPropia ?? (await cargarPlantilla(tipo))
   let enviados = 0
   let errores = 0
 
@@ -289,6 +305,10 @@ export async function reintentarErrores(masterclassId: string, userId: string | 
   let errores = 0
   for (const f of fallidos ?? []) {
     const tipo = f.tipo as TipoCorreo
+    if (tipo === 'personalizado') {
+      errores++ // el texto propio de cada envío no se guarda: hay que volver a enviarlo desde el panel
+      continue
+    }
     const insc = (Array.isArray(f.inscripcion) ? f.inscripcion[0] : f.inscripcion) as InscripcionCtx | null
     if (!insc) continue
     if (tipo === 'enlace_acceso' && !ctx.zoom) {
@@ -317,6 +337,10 @@ export async function enviarPrueba(
   destino: string,
   plantilla?: { asunto: string; cuerpo: string },
 ): Promise<{ ok: boolean; error?: string }> {
+  if (plantilla) {
+    const errores = validarPlantilla(plantilla.asunto, plantilla.cuerpo)
+    if (errores.length) return { ok: false, error: errores.join(' ') }
+  }
   try {
     const ctx = masterclassId ? await cargarMasterclass(masterclassId) : null
     const m: MasterclassCtx =

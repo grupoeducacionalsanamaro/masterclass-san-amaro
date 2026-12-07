@@ -51,7 +51,15 @@ export function CorreoLayout({
                 </Section>
               ) : (
                 <Text key={i} style={{ fontSize: 15, lineHeight: '24px', color: '#222', margin: '0 0 14px', whiteSpace: 'pre-line' }}>
-                  {b.texto}
+                  {b.partes.map((p, k) =>
+                    p.t === 'enlace' ? (
+                      <Link key={k} href={p.url} style={{ color: NEGRO, fontWeight: 600, textDecoration: 'underline' }}>
+                        {p.v}
+                      </Link>
+                    ) : (
+                      <span key={k}>{p.v}</span>
+                    ),
+                  )}
                 </Text>
               ),
             )}

@@ -44,7 +44,7 @@ export default async function Detalle({ params }: { params: Promise<{ id: string
           <tbody>
             {(envios ?? []).length === 0 ? <tr><td colSpan={4} className="p-4 text-center text-muted">Sin correos.</td></tr> : (envios ?? []).map((e) => (
               <tr key={e.id} className="border-b border-line last:border-0">
-                <td className="p-3">{e.tipo}{e.reenvio ? ' (reenvío)' : ''}</td><td className="p-3">{e.origen}</td>
+                <td className="p-3">{e.tipo === 'personalizado' ? 'mensaje personalizado' : e.tipo}{e.reenvio && e.tipo !== 'personalizado' ? ' (reenvío)' : ''}</td><td className="p-3">{e.origen}</td>
                 <td className="p-3"><EstadoPill estado={e.estado} />{e.error ? <div className="text-xs err-ink">{e.error}</div> : null}</td>
                 <td className="p-3">{fechaHoraCL(e.enviado_en ?? e.created_at)}</td>
               </tr>

@@ -5,6 +5,7 @@ const INFO: Record<string, { titulo: string; descripcion: string; orden: number 
   confirmacion: { titulo: 'Confirmación de inscripción', descripcion: 'Automática al inscribirse. Nunca lleva el enlace de Zoom.', orden: 1 },
   recordatorio: { titulo: 'Recordatorio', descripcion: 'Manual o automático. Lleva el enlace solo si ya está cargado.', orden: 2 },
   enlace_acceso: { titulo: 'Enlace de acceso', descripcion: 'Manual o automático. Requiere el enlace de Zoom.', orden: 3 },
+  personalizado: { titulo: 'Mensaje personalizado', descripcion: 'Texto libre para escribirle a los inscritos de una masterclass. Se envía a mano desde cada masterclass y allí puedes ajustarlo.', orden: 3.5 },
   cambio_fecha: { titulo: 'Cambio de fecha', descripcion: 'Aviso a inscritos cuando se mueve la fecha u hora.', orden: 4 },
   sin_cupo: { titulo: 'Sin cupo', descripcion: 'Cuando alguien se inscribe y ya no quedan cupos.', orden: 5 },
   cancelacion: { titulo: 'Cupo cancelado', descripcion: 'Al cancelar el cupo.', orden: 6 },
