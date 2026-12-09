@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { useEffect, useState } from 'react'
+import { MovilPanel } from '@/components/admin/MovilPanel'
 import { BarChart3, Building2, CalendarDays, Contact, ExternalLink, History, LayoutDashboard, LogOut, Mail, Menu, Moon, ShieldCheck, Sun, Users, X } from 'lucide-react'
 
 const GRUPOS: { titulo?: string; items: { href: string; label: string; icon: typeof Menu }[] }[] = [
@@ -116,6 +117,7 @@ export function PanelShell({ nombre, salir, children }: { nombre: string; salir:
         </aside>
 
         <main className="main" id="contenido">
+          <MovilPanel />
           {children}
         </main>
       </div>
