@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { assertAdmin } from '@/lib/auth'
+import { assertAdmin, assertStaff } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todasLasFilas } from '@/lib/paginar'
@@ -18,7 +18,7 @@ const Inicio = z.object({ archivo: z.string().trim().min(1).max(200), fuente: z.
 
 /** Crea el registro de la importación (queda como respaldo de qué archivo se cargó y cuándo). */
 export async function iniciarImportacion(input: { archivo: string; fuente: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const admin = await assertAdmin()
+  const admin = await assertStaff()
   const p = Inicio.safeParse(input)
   if (!p.success) return { ok: false, error: 'Faltan datos de la importación' }
   const db = createAdminClient()
@@ -46,7 +46,7 @@ export type ResultadoLote = { ok: boolean; error?: string; nuevos: number; dupli
 
 /** Inserta un lote de hasta 500 filas. Las repetidas (misma persona y mismo destino) se omiten. */
 export async function importarLote(input: z.input<typeof Lote>): Promise<ResultadoLote> {
-  await assertAdmin()
+  await assertStaff()
   const vacio = { nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0, yaInscritos: 0 }
   const p = Lote.safeParse(input)
   if (!p.success) return { ok: false, error: 'Lote inválido', ...vacio }
@@ -134,7 +134,7 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
 }
 
 export async function finalizarImportacion(id: string): Promise<void> {
-  const admin = await assertAdmin()
+  const admin = await assertStaff()
   const db = createAdminClient()
   const { data } = await db.from('lead_importaciones').select('archivo, fuente, total, nuevos, duplicados, sin_asociar').eq('id', id).single()
   await audit({ userId: admin.id, accion: 'importar_leads', entidad: 'lead_importacion', entidadId: id, despues: data })

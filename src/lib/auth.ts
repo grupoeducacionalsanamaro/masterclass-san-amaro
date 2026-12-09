@@ -40,6 +40,13 @@ export async function requireAdmin(): Promise<AdminSession> {
   return admin
 }
 
+/** Para acciones que también puede hacer el usuario comercial (importar bases de leads). */
+export async function assertStaff(): Promise<AdminSession> {
+  const admin = await getAdmin()
+  if (!admin) throw new Error('No autorizado')
+  return admin
+}
+
 /** Para Server Actions: lanza error si no es admin (no basta con la interfaz, §11). */
 export async function assertAdmin(): Promise<AdminSession> {
   const admin = await getAdmin()

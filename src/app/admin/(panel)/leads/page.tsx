@@ -63,17 +63,15 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
   return (
     <>
       <Encabezado titulo="Base de" enfasis="leads" sub="Todas las personas captadas: inscritos a las masterclass y leads importados desde formularios de publicidad u otras bases, cada uno asociado a un instituto o masterclass.">
-        {puedeEditar && (
-          <Link href="/admin/leads/importar" className="btn btn-primary grande">
-            <Upload size={19} /> Importar base
-          </Link>
-        )}
+        <Link href="/admin/leads/importar" className="btn btn-primary grande">
+          <Upload size={19} /> Importar base
+        </Link>
         {puedeEditar && (
           <Link href="/admin/leads/invitar" className="btn">
             <Mail size={17} /> Invitar por correo
           </Link>
         )}
-        <a href={exportar} className={puedeEditar ? 'btn' : 'btn btn-primary grande'}>
+        <a href={exportar} className="btn">
           <Download size={17} /> Exportar CSV
         </a>
       </Encabezado>
