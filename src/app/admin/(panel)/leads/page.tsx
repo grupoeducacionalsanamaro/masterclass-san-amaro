@@ -71,53 +71,37 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
         <h2>
           Bases <em>importadas</em>
         </h2>
-        <div className="tabla-ins">
-          <table>
-            <thead>
-              <tr>
-                <th>Archivo</th>
-                <th>Fecha</th>
-                <th>Resultado</th>
-                <th aria-label="Acciones" />
-              </tr>
-            </thead>
-            <tbody>
-              {(importaciones ?? []).length === 0 ? (
-                <tr className="vacia">
-                  <td colSpan={4}>
-                    <div className="vacio">
-                      <strong>Aún no importas ninguna base</strong>
-                      Usa «Importar base» para cargar el archivo de tu formulario de Meta.
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                (importaciones ?? []).map((i) => (
-                  <tr key={i.id as string}>
-                    <td data-label="Archivo">
-                      <div style={{ fontWeight: 600 }}>{i.archivo as string}</div>
-                      <div className="dato suave">Fuente: {i.fuente as string}</div>
-                    </td>
-                    <td data-label="Fecha" className="c-fecha">
-                      {fechaHoraCL(i.created_at as string)}
-                    </td>
-                    <td data-label="Resultado">
-                      {i.total as number} filas · <b>{i.nuevos as number} nuevos</b> · {i.duplicados as number} repetidos · {i.sin_asociar as number} sin asociar
-                    </td>
-                    <td className="c-acc">
-                      <form action={eliminarImportacion}>
-                        <input type="hidden" name="id" value={i.id as string} />
-                        <button className="btn chico" title="Borra esta carga y todos sus leads">
-                          Deshacer carga
-                        </button>
-                      </form>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>      </section>
+        {(importaciones ?? []).length === 0 ? (
+          <div className="vacio">
+            <strong>Aún no importas ninguna base</strong>
+            Usa «Importar base» para cargar el archivo de tu formulario de Meta.
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: 10 }}>
+            {(importaciones ?? []).map((i) => (
+              <div
+                key={i.id as string}
+                style={{ display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '12px 14px', border: '1px solid var(--line)', borderRadius: 12 }}
+              >
+                <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, overflowWrap: 'anywhere', wordBreak: 'normal' }}>{i.archivo as string}</div>
+                  <div style={{ fontSize: 14, color: 'var(--muted)', marginTop: 4 }}>
+                    {fechaHoraCL(i.created_at as string)} · Fuente: {i.fuente as string}
+                  </div>
+                  <div style={{ fontSize: 14, marginTop: 4 }}>
+                    {i.total as number} filas · <b>{i.nuevos as number} nuevos</b> · {i.duplicados as number} repetidos · {i.sin_asociar as number} sin asociar
+                  </div>
+                </div>
+                <form action={eliminarImportacion}>
+                  <input type="hidden" name="id" value={i.id as string} />
+                  <button className="btn chico" title="Borra esta carga y todos sus leads">
+                    Deshacer carga
+                  </button>
+                </form>
+              </div>
+            ))}
+          </div>
+        )}      </section>
 
       <section className="card" style={{ padding: 'clamp(16px,2vw,26px)', display: 'grid', gap: 12 }}>
         <h2>
