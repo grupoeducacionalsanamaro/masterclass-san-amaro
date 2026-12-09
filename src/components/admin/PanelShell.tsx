@@ -65,7 +65,7 @@ export function PanelShell({ nombre, salir, children }: { nombre: string; salir:
       <a href="#contenido" className="skip-link">
         Saltar al contenido
       </a>
-      <div className={`app ${abierto ? 'menu-abierto' : ''}`}>
+      <div className={`app ${abierto ? 'menu-abierto' : ''}`} onClick={(e) => { if (abierto && e.target === e.currentTarget) setAbierto(false) }}>
         <div className="movil">
           <span className="brand" style={{ padding: 0 }}>
             <Logo alto={34} sobre="oscuro" />
@@ -76,6 +76,9 @@ export function PanelShell({ nombre, salir, children }: { nombre: string; salir:
         </div>
 
         <aside className="side" id="menu-lateral" aria-label="Menú del panel">
+          <button type="button" className="menu-cerrar" aria-label="Cerrar menú" onClick={() => setAbierto(false)}>
+            <X size={22} />
+          </button>
           <Link href="/admin" className="brand" aria-label="Grupo Educacional San Amaro — inicio del panel">
             <Logo alto={44} sobre="oscuro" etiqueta="Masterclass · Panel" />
           </Link>
