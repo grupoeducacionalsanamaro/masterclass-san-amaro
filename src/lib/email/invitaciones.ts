@@ -2,10 +2,10 @@ import 'server-only'
 import { Resend } from 'resend'
 import { render } from '@react-email/render'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { siteUrl } from '@/lib/env'
+import { imagenUrl, siteUrl } from '@/lib/env'
 import { fechaLarga, horaCL } from '@/lib/time'
 import { renderAsunto, renderCuerpo, validarPlantilla, type Vars } from '@/lib/templates'
-import { CorreoLayout } from './Layout'
+import { InvitacionCorreo, type TarjetaMasterclass } from './InvitacionCorreo'
 
 export const ASUNTO_INVITACION = 'Te invitamos a las masterclass gratuitas de {instituto}'
 export const INTRO_INVITACION = `Hola {nombre},
@@ -17,6 +17,8 @@ export interface MasterclassDisponible {
   instituto_id: string
   titulo: string
   slug: string
+  instituto_nombre: string
+  imagen_path: string | null
   docente: string | null
   fecha_hora: string
   cupos_disponibles: number
@@ -47,14 +49,13 @@ function resend() {
 }
 const remitente = () => process.env.EMAIL_FROM ?? 'Grupo Educacional San Amaro <onboarding@resend.dev>'
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const limpio = (s: string) => s.replace(/[[\]{}|]/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** Masterclass publicadas, futuras y con cupos, agrupadas por instituto. */
 export async function masterclassDisponibles(): Promise<Map<string, MasterclassDisponible[]>> {
   const db = createAdminClient()
   const { data } = await db
     .from('masterclasses_publicas')
-    .select('id, instituto_id, titulo, slug, docente, fecha_hora, cupos_disponibles')
+    .select('id, instituto_id, instituto_nombre, titulo, slug, imagen_path, docente, fecha_hora, cupos_disponibles')
     .eq('estado', 'publicada')
     .gt('fecha_hora', new Date().toISOString())
     .gt('cupos_disponibles', 0)
@@ -70,26 +71,30 @@ export function validarInvitacion(asunto: string, intro: string): string[] {
   return validarPlantilla(asunto, intro)
 }
 
-/** Cuerpo del correo: texto de bienvenida + una tarjeta (texto y botón) por masterclass + enlace de baja. */
-export function cuerpoInvitacion(intro: string, mcs: MasterclassDisponible[], urlBaja: string): string {
-  const bloques = mcs.map(
-    (m) =>
-      `${limpio(m.titulo)}\n${fechaLarga(m.fecha_hora)} · ${horaCL(m.fecha_hora)} hrs (hora de Chile)${m.docente ? ` · ${limpio(m.docente)}` : ''}\n[boton: Quiero inscribirme | ${siteUrl()}/m/${m.slug}]`,
-  )
-  return [intro.trim(), ...bloques, `Si no quieres recibir más invitaciones, [puedes darte de baja aquí](${urlBaja}).`].join('\n\n')
-}
-
 async function armar(
   asunto: string,
   intro: string,
   lead: { nombre: string | null; baja_token: string },
   institutoNombre: string,
   mcs: MasterclassDisponible[],
+  prueba = false,
 ) {
   const urlBaja = `${siteUrl()}/baja/${lead.baja_token}`
   const vars: Vars = { nombre: (lead.nombre ?? '').trim().split(/\s+/)[0] ?? '', instituto: institutoNombre }
   const subject = renderAsunto(asunto, vars)
-  const html = await render(CorreoLayout({ preview: subject, bloques: renderCuerpo(cuerpoInvitacion(intro, mcs, urlBaja), vars), imagen: null }))
+  // Reservar cupo: enlace personal que inscribe con los datos ya cargados (en la prueba lleva a la página pública)
+  const tarjetas: TarjetaMasterclass[] = mcs.map((m) => ({
+    titulo: m.titulo,
+    instituto: m.instituto_nombre,
+    fecha: fechaLarga(m.fecha_hora),
+    hora: horaCL(m.fecha_hora),
+    docente: m.docente,
+    imagen: imagenUrl(m.imagen_path),
+    url: prueba ? `${siteUrl()}/m/${m.slug}` : `${siteUrl()}/reservar/${lead.baja_token}/${m.slug}`,
+  }))
+  const html = await render(
+    InvitacionCorreo({ preview: subject, instituto: institutoNombre, intro: renderCuerpo(intro, vars), tarjetas, urlBaja, sitio: 'https://sanamaro.cl' }),
+  )
   return { subject, html, urlBaja }
 }
 
@@ -204,7 +209,7 @@ export async function enviarPrueba(destino: string, institutoId: string, asunto:
   const disp = (await masterclassDisponibles()).get(institutoId)
   if (!disp?.length) return { ok: false, error: 'Ese instituto no tiene masterclass disponibles para invitar.' }
   const nombre = (await nombresInstitutos()).get(institutoId) ?? ''
-  const { subject, html } = await armar(asunto, intro, { nombre: 'Nombre', baja_token: '00000000-0000-0000-0000-000000000000' }, nombre, disp)
+  const { subject, html } = await armar(asunto, intro, { nombre: 'Nombre', baja_token: '00000000-0000-0000-0000-000000000000' }, nombre, disp, true)
   const { error } = await resend().emails.send({ from: remitente(), to: destino, subject: `[PRUEBA] ${subject}`, html })
   return error ? { ok: false, error: error.message } : { ok: true }
 }
