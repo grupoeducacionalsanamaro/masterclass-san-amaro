@@ -27,6 +27,18 @@ export function logoInstituto(nombre: string | null | undefined): string | null 
   return mejor?.archivo ?? null
 }
 
+/** Marca (clave) que aparece primero en un texto, p. ej. «Odontólogo · AGC» → 'agc'. Sirve para asociar leads a institutos. */
+export function marcaDe(texto: string | null | undefined): string | null {
+  if (!texto) return null
+  const n = normalizar(texto)
+  let mejor: { pos: number; clave: string } | null = null
+  for (const l of LOGOS) {
+    const pos = n.indexOf(l.clave)
+    if (pos >= 0 && (!mejor || pos < mejor.pos)) mejor = { pos, clave: l.clave }
+  }
+  return mejor?.clave ?? null
+}
+
 export function inicial(nombre: string): string {
   return (nombre.trim()[0] ?? '·').toUpperCase()
 }

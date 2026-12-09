@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { useEffect, useState } from 'react'
-import { Building2, CalendarDays, ExternalLink, History, LayoutDashboard, LogOut, Mail, Menu, Moon, ShieldCheck, Sun, Users, X } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, Contact, ExternalLink, History, LayoutDashboard, LogOut, Mail, Menu, Moon, ShieldCheck, Sun, Users, X } from 'lucide-react'
 
 const GRUPOS: { titulo?: string; items: { href: string; label: string; icon: typeof Menu }[] }[] = [
   { items: [{ href: '/admin', label: 'Inicio', icon: LayoutDashboard }] },
@@ -13,8 +13,10 @@ const GRUPOS: { titulo?: string; items: { href: string; label: string; icon: typ
     items: [
       { href: '/admin/masterclasses', label: 'Masterclass', icon: CalendarDays },
       { href: '/admin/inscritos', label: 'Inscritos', icon: Users },
+      { href: '/admin/leads', label: 'Leads', icon: Contact },
     ],
   },
+  { titulo: 'Marketing', items: [{ href: '/admin/indicadores', label: 'Indicadores', icon: BarChart3 }] },
   { titulo: 'Comunicación', items: [{ href: '/admin/plantillas', label: 'Plantillas de correo', icon: Mail }] },
   {
     titulo: 'Configuración',

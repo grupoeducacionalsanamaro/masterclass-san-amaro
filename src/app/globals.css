@@ -1835,3 +1835,20 @@ select.f-input {
 .sel-atajos .chip { padding: 5px 12px; font-size: 13px; }
 .sel-error { margin: 2px 0 0; font-size: 13px; font-weight: 500; color: var(--bad-ink); }
 .sel-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+/* ---------- Indicadores de captación ---------- */
+.ind-grafico { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(46px, 1fr); gap: clamp(8px, 1.6vw, 22px); align-items: end; height: 230px; padding-top: 12px; }
+.ind-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 6px; min-width: 0; }
+.ind-pila { width: min(64px, 100%); display: flex; flex-direction: column-reverse; border-radius: 10px 10px 4px 4px; overflow: hidden; background: var(--neutral-bg); }
+.ind-pila .ins { background: var(--ink); }
+.ind-pila .led { background: var(--line-strong); }
+.ind-col .num { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ind-col .mes { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.ind-leyenda { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.ind-leyenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ind-barra { display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: var(--neutral-bg); min-width: 90px; }
+.ind-barra .ins { background: var(--ink); }
+.ind-barra .led { background: var(--line-strong); }
+.ind-filtros { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.ind-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }

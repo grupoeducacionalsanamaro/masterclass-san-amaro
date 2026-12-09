@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { consultaInscritos, filtrosDesdeParams } from '@/lib/inscritos-query'
 import { nombrePerfil } from '@/lib/perfiles'
 import { fechaHoraCL } from '@/lib/time'
+import { todasLasFilas } from '@/lib/paginar'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,8 +22,9 @@ export async function GET(req: Request) {
   const sp = Object.fromEntries(new URL(req.url).searchParams)
   const filtros = filtrosDesdeParams(sp)
   const supabase = await createClient()
-  const { data, error } = await consultaInscritos(supabase, filtros, false).limit(20000)
-  if (error) return new Response(error.message, { status: 500 })
+  // La API entrega máx. 1000 filas por consulta: se pide por tramos para no cortar la exportación
+  const { data, error } = await todasLasFilas((d, h) => consultaInscritos(supabase, filtros, false).range(d, h))
+  if (error) return new Response(error, { status: 500 })
 
   const cab = ['Nombre', 'Correo', 'WhatsApp', 'Profesión', 'Perfil', 'Masterclass', 'Instituto', 'Fecha de registro', 'Estado', 'Asistió', 'Último correo', 'Recibió recordatorio', 'Recibió enlace']
   const filas = (data ?? []).map((r) => {
