@@ -1,9 +1,11 @@
 import Link from 'next/link'
+import { requireEditor } from '@/lib/auth'
 import { MasterclassForm } from '@/components/admin/MasterclassForm'
 import { createClient } from '@/lib/supabase/server'
 import { PERFIL_IDS } from '@/lib/perfiles'
 
 export default async function Nueva() {
+  await requireEditor()
   const supabase = await createClient()
   const { data: institutos } = await supabase.from('institutos').select('id, nombre').eq('activo', true).order('orden')
   return (

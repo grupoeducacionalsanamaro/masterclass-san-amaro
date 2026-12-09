@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { requireEditor } from '@/lib/auth'
 import { ArrowLeft } from 'lucide-react'
 import { Encabezado } from '@/components/admin/ui'
 import { InvitarLeads } from '@/components/admin/InvitarLeads'
@@ -10,6 +11,7 @@ export const dynamic = 'force-dynamic'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export default async function Invitar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireEditor()
   const raw = await searchParams
   const uno = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : undefined)
   const supabase = await createClient()

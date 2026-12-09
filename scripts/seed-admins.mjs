@@ -1,6 +1,7 @@
 // Crea (o reactiva) los usuarios administradores en Supabase Auth y en la tabla admin_users.
 // Uso:  node --env-file=.env.local scripts/seed-admins.mjs
 // Requiere NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SEED_ADMINS="Nombre Apellido:correo,Nombre Apellido:correo".
+// Opcional: SEED_ROL=comercial crea usuarios de solo lectura (descargan Leads); por defecto 'admin'.
 // Opcional: SEED_ADMIN_PASSWORD fija la misma contraseña para todos (se actualiza si el usuario ya existe).
 // Los correos y la contraseña viven solo en .env.local: no se guardan en el repositorio.
 import { createClient } from '@supabase/supabase-js'
@@ -8,6 +9,7 @@ import { createClient } from '@supabase/supabase-js'
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY
 const password = process.env.SEED_ADMIN_PASSWORD || undefined
+const rol = process.env.SEED_ROL === 'comercial' ? 'comercial' : 'admin'
 const lista = (process.env.SEED_ADMINS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 if (!url || !key || !lista.length) {
   console.error('Faltan NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY o SEED_ADMINS.')
@@ -32,6 +34,6 @@ for (const item of lista) {
   } else {
     userId = creado.user.id
   }
-  const { error: e2 } = await db.from('admin_users').upsert({ id: userId, nombre, email, activo: true })
+  const { error: e2 } = await db.from('admin_users').upsert({ id: userId, nombre, email, activo: true, rol })
   console.log(e2 ? `Error con ${email}: ${e2.message}` : `OK: ${nombre} <${email}>`)
 }

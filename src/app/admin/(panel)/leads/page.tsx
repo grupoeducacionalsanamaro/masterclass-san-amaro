@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { requireAdmin } from '@/lib/auth'
 import { Download, Mail, Upload } from 'lucide-react'
 import { Encabezado } from '@/components/admin/ui'
 import { createClient } from '@/lib/supabase/server'
@@ -26,6 +27,7 @@ interface Lead {
 
 export default async function Leads({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams
+  const puedeEditar = (await requireAdmin()).rol === 'admin'
   const pagina = Math.max(Number(sp.pagina) || 1, 1)
   const supabase = await createClient()
 
@@ -61,13 +63,17 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
   return (
     <>
       <Encabezado titulo="Base de" enfasis="leads" sub="Todas las personas captadas: inscritos a las masterclass y leads importados desde formularios de publicidad u otras bases, cada uno asociado a un instituto o masterclass.">
-        <Link href="/admin/leads/importar" className="btn btn-primary grande">
-          <Upload size={19} /> Importar base
-        </Link>
-        <Link href="/admin/leads/invitar" className="btn">
-          <Mail size={17} /> Invitar por correo
-        </Link>
-        <a href={exportar} className="btn">
+        {puedeEditar && (
+          <Link href="/admin/leads/importar" className="btn btn-primary grande">
+            <Upload size={19} /> Importar base
+          </Link>
+        )}
+        {puedeEditar && (
+          <Link href="/admin/leads/invitar" className="btn">
+            <Mail size={17} /> Invitar por correo
+          </Link>
+        )}
+        <a href={exportar} className={puedeEditar ? 'btn' : 'btn btn-primary grande'}>
           <Download size={17} /> Exportar CSV
         </a>
       </Encabezado>
@@ -97,12 +103,14 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
                     {i.total as number} filas · <b>{i.nuevos as number} nuevos</b> · {i.duplicados as number} repetidos · {i.sin_asociar as number} sin asociar{Number(i.ya_inscritos) > 0 ? ` · ${i.ya_inscritos} ya inscritos (omitidos)` : ''}
                   </div>
                 </div>
-                <form action={eliminarImportacion}>
-                  <input type="hidden" name="id" value={i.id as string} />
-                  <button className="btn chico" title="Borra esta carga y todos sus leads">
-                    Deshacer carga
-                  </button>
-                </form>
+                {puedeEditar && (
+                  <form action={eliminarImportacion}>
+                    <input type="hidden" name="id" value={i.id as string} />
+                    <button className="btn chico" title="Borra esta carga y todos sus leads">
+                      Deshacer carga
+                    </button>
+                  </form>
+                )}
               </div>
             ))}
           </div>

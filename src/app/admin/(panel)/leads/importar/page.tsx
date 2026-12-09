@@ -1,10 +1,12 @@
 import Link from 'next/link'
+import { requireEditor } from '@/lib/auth'
 import { ArrowLeft } from 'lucide-react'
 import { Encabezado } from '@/components/admin/ui'
 import { ImportarLeads } from '@/components/admin/ImportarLeads'
 import { createClient } from '@/lib/supabase/server'
 
 export default async function ImportarPagina() {
+  await requireEditor()
   const supabase = await createClient()
   const [{ data: institutos }, { data: masterclasses }] = await Promise.all([
     supabase.from('institutos').select('id, nombre').order('orden').order('nombre'),
