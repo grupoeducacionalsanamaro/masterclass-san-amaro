@@ -98,7 +98,7 @@ export function EnvioManual({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 acciones-envio">
         <button type="button" className="btn btn-primary" onClick={() => abrir('recordatorio')}>
           Enviar recordatorio
         </button>

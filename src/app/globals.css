@@ -1930,7 +1930,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   form.filtros-m > input[name='q'], form.filtros-m > input[type='search'], form.filtros-m > button, form.filtros-m > a, form.filtros-m > label, form.filtros-m > div:first-child, form.filtros-m > div:has(select), form.filtros-m > div:has(input[type='checkbox']) { grid-column: 1 / -1; }
   form.filtros-m label { white-space: normal; }
   form.filtros-m > button, form.filtros-m > a { width: 100%; }
-  form.filtros-m .input, form.filtros-m select, form.filtros-m input { width: 100% !important; }
+  form.filtros-m .input, form.filtros-m select, form.filtros-m input:not([type='checkbox']):not([type='radio']) { width: 100% !important; }
+  form.filtros-m:has(input[name='fuente']) > * { grid-column: 1 / -1; }
+  form.filtros-m label:has(input[type='checkbox']) { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 
   /* ---- Tablas ---- */
   .panel .card:has(> table), .panel .card:has(> .tabla-ins), .panel .overflow-x-auto { overflow: visible; }
@@ -1939,7 +1941,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   /* Tablas cortas (4 columnas o menos): caben en pantalla */
   .panel table.t-comp { table-layout: fixed; font-size: 14px; }
   .panel table.t-comp th { padding: 12px 4px 8px; font-size: 9.5px; letter-spacing: 0.02em; white-space: normal; overflow-wrap: anywhere; }
-  .panel table.t-comp th:nth-child(n+2), .panel table.t-comp td:nth-child(n+2) { width: 22%; }
+  .panel table.t-comp th:nth-child(n+2), .panel table.t-comp td:nth-child(n+2) { width: 19%; }
   .panel table.t-comp th[aria-hidden], .panel table.t-comp td:has(.ind-barra) { display: none; }
   .panel table.t-comp td { padding: 10px 6px; overflow-wrap: anywhere; word-break: normal; }
   .panel table.t-comp th:first-child, .panel table.t-comp td:first-child { padding-left: 10px; width: auto; }
@@ -1978,5 +1980,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .ind-grid { grid-template-columns: 1fr; }
   .ind-filtros { gap: 8px; }
   .ind-filtros > * { flex: 1 1 calc(50% - 8px); min-width: 0; }
-}
 
+  /* Barra de acciones de la lista de inscritos y botones de envío */
+  .barra-acciones { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; align-items: stretch; }
+  .barra-acciones > span { grid-column: 1 / -1; }
+  .barra-acciones > .btn { width: 100%; min-height: 44px; padding: 0 8px; font-size: 14px; }
+  .barra-acciones > .btn:nth-of-type(3) { grid-column: 1 / -1; }
+  .barra-acciones > div { grid-column: 1 / -1; margin: 0 !important; }
+  .acciones-envio { display: grid !important; grid-template-columns: 1fr; gap: 8px !important; }
+  .acciones-envio > .btn { width: 100%; min-height: 46px; }
+
+  /* Menú de compartir: ocupa el ancho disponible, sin salirse de la pantalla */
+  .menu-pop { left: 12px; right: 12px !important; min-width: 0; width: auto; max-width: none; }
+  .menu-pop-url { max-width: none; }
+
+  /* Correos largos en tarjetas */
+  .panel table.t-cards td[data-label='Correo'] { grid-column: 1 / -1; }
+  .panel table.t-cards td a { overflow-wrap: anywhere; }
+
+  .panel dl { column-gap: 16px; }
+}

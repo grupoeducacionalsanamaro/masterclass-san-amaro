@@ -30,7 +30,8 @@ export function MovilPanel() {
           })
         })
         if (t.closest('.tabla-ins')) return
-        t.classList.add(cab.filter(Boolean).length >= 5 ? 't-cards' : 't-comp')
+        // Tablas de cifras (con columnas numéricas) se mantienen como tabla compacta; el resto pasa a tarjetas
+        t.classList.add(t.querySelector('thead th.num') && cab.length <= 5 ? 't-comp' : 't-cards')
       })
 
       raiz.querySelectorAll<HTMLFormElement>('form[method="get"]').forEach((f) => {

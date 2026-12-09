@@ -43,7 +43,7 @@ export function TablaInscritos({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 barra-acciones">
         <span className="text-sm text-muted">{sel.size} seleccionados</span>
         <button className="btn btn-ghost" disabled={!sel.size || pend} onClick={() => asistencia(true)}>Marcar asistió</button>
         <button className="btn btn-ghost" disabled={!sel.size || pend} onClick={() => asistencia(false)}>Marcar no asistió</button>
