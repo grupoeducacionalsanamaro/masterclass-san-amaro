@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Download, Upload } from 'lucide-react'
+import { Download, Mail, Upload } from 'lucide-react'
 import { Encabezado } from '@/components/admin/ui'
 import { createClient } from '@/lib/supabase/server'
 import { fechaHoraCL } from '@/lib/time'
@@ -20,6 +20,8 @@ interface Lead {
   instituto_nombre: string | null
   fuente: string
   ya_inscrito: boolean
+  invitado_en: string | null
+  baja: boolean
 }
 
 export default async function Leads({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -29,7 +31,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
 
   let q = supabase
     .from('captacion')
-    .select('tipo, id, fecha, nombre, email, whatsapp, profesion, masterclass_titulo, instituto_nombre, fuente, ya_inscrito', { count: 'exact' })
+    .select('tipo, id, fecha, nombre, email, whatsapp, profesion, masterclass_titulo, instituto_nombre, fuente, ya_inscrito, invitado_en, baja', { count: 'exact' })
   // Un inscrito también es un lead: la lista junta ambos y se puede filtrar por origen
   if (sp.origen === 'inscrito' || sp.origen === 'lead') q = q.eq('tipo', sp.origen)
   if (sp.instituto) q = q.eq('instituto_id', sp.instituto)
@@ -61,6 +63,9 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
       <Encabezado titulo="Base de" enfasis="leads" sub="Todas las personas captadas: inscritos a las masterclass y leads importados desde formularios de publicidad u otras bases, cada uno asociado a un instituto o masterclass.">
         <Link href="/admin/leads/importar" className="btn btn-primary grande">
           <Upload size={19} /> Importar base
+        </Link>
+        <Link href="/admin/leads/invitar" className="btn">
+          <Mail size={17} /> Invitar por correo
         </Link>
         <a href={exportar} className="btn">
           <Download size={17} /> Exportar CSV
@@ -158,7 +163,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
                 <th>Instituto y masterclass</th>
                 <th>Fuente</th>
                 <th>Fecha</th>
-                <th>Ya inscrito</th>
+                <th>Invitación</th>
               </tr>
             </thead>
             <tbody>
@@ -188,7 +193,9 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
                     <td data-label="Fecha" className="c-fecha">
                       {fechaHoraCL(l.fecha)}
                     </td>
-                    <td data-label="Ya inscrito">{l.ya_inscrito ? <span className="pill p-ok">Sí</span> : <span className="pill">No</span>}</td>
+                    <td data-label="Invitación">
+                      {l.tipo === 'inscrito' ? '—' : l.baja ? <span className="pill p-bad">De baja</span> : l.invitado_en ? <span className="pill p-ok">Enviada {fechaHoraCL(l.invitado_en).slice(0, 10)}</span> : <span className="pill">Sin enviar</span>}
+                    </td>
                   </tr>
                 ))
               )}
