@@ -18,11 +18,10 @@ export default async function Invitar({ searchParams }: { searchParams: Promise<
   const idsTodas = [...todas.values()].flat().map((m) => m.id)
   const enviado = uno('sel') === '1'
   const marcadas = enviado ? [raw.mc ?? []].flat().filter((x): x is string => typeof x === 'string' && UUID.test(x)) : idsTodas
-  const sp = { instituto: uno('instituto'), importacion: uno('importacion'), fuente: uno('fuente'), reinvitar: uno('reinvitar') }
+  const sp = { instituto: uno('instituto'), importacion: uno('importacion'), reinvitar: uno('reinvitar') }
   const filtro = {
     instituto: sp.instituto && UUID.test(sp.instituto) ? sp.instituto : undefined,
     importacion: sp.importacion && UUID.test(sp.importacion) ? sp.importacion : undefined,
-    fuente: sp.fuente?.trim() || undefined,
     reinvitar: sp.reinvitar === '1',
     masterclasses: marcadas,
   }
@@ -77,12 +76,6 @@ export default async function Invitar({ searchParams }: { searchParams: Promise<
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label className="label" htmlFor="i-f">
-              Fuente
-            </label>
-            <input id="i-f" name="fuente" defaultValue={filtro.fuente ?? ''} className="input" placeholder="Ej.: Meta Ads" />
           </div>
           <label style={{ display: 'flex', gap: 6, alignItems: 'center', paddingBottom: 10 }}>
             <input type="checkbox" name="reinvitar" value="1" defaultChecked={filtro.reinvitar} /> Incluir a quienes ya recibieron una invitación
