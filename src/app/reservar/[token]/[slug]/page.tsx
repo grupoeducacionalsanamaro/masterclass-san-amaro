@@ -3,6 +3,7 @@ import { SiteFooter, SiteHeader } from '@/components/SiteHeader'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { masterclassPorSlug } from '@/lib/publico'
 import { imagenUrl } from '@/lib/env'
+import { REGIONES } from '@/lib/formulario'
 import { fechaLarga, haIniciado, horaCL } from '@/lib/time'
 import { reservarCupo } from './actions'
 
@@ -15,7 +16,7 @@ export default async function Reservar({ params, searchParams }: { params: Promi
   const { token, slug } = await params
   const { e } = await searchParams
 
-  const lead = UUID.test(token) ? (await createAdminClient().from('leads').select('nombre, email').eq('baja_token', token).maybeSingle()).data : null
+  const lead = UUID.test(token) ? (await createAdminClient().from('leads').select('nombre, email, region, ciudad').eq('baja_token', token).maybeSingle()).data : null
   const m = await masterclassPorSlug(slug)
 
   let contenido: React.ReactNode
@@ -25,6 +26,7 @@ export default async function Reservar({ params, searchParams }: { params: Promi
     contenido = <Aviso titulo="Esta masterclass ya no está disponible" texto="Se agotaron los cupos o ya comenzó. Mira las próximas fechas en nuestro sitio." />
   } else {
     const img = imagenUrl(m.imagen_path)
+    const falta = { region: !((lead.region as string | null) ?? '').trim(), ciudad: !((lead.ciudad as string | null) ?? '').trim() }
     const primerNombre = (lead.nombre ?? '').trim().split(/\s+/)[0]
     contenido = (
       <div className="text-center">
@@ -45,11 +47,45 @@ export default async function Reservar({ params, searchParams }: { params: Promi
             </p>
           </div>
         </div>
-        <p className="mx-auto mt-5 max-w-sm text-[15px] text-[color:var(--muted)]">Usaremos los datos que ya nos diste: no tienes que llenar nada más. Te enviaremos la confirmación a {lead.email}.</p>
+        <p className="mx-auto mt-5 max-w-sm text-[15px] text-[color:var(--muted)]">
+          Usaremos los datos que ya nos diste{falta.region || falta.ciudad ? ', solo necesitamos' : ': no tienes que llenar nada más'}
+          {falta.region && falta.ciudad ? ' tu región y tu ciudad.' : falta.region ? ' tu región.' : falta.ciudad ? ' tu ciudad.' : '.'} Te enviaremos la confirmación a {lead.email}.
+        </p>
         {e === 'error' ? <p className="mt-3 font-semibold text-[color:var(--bad-ink)]">No pudimos reservar tu cupo. Intenta nuevamente en unos minutos.</p> : null}
+        {e === 'datos' ? <p className="mt-3 font-semibold text-[color:var(--bad-ink)]">Completa tu región y tu ciudad para reservar.</p> : null}
         <form action={reservarCupo} className="mt-6">
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="slug" value={slug} />
+          {falta.region || falta.ciudad ? (
+            <div className="mx-auto mb-6 grid max-w-md gap-4 text-left">
+              {falta.region ? (
+                <div className="f-field">
+                  <label htmlFor="r-region">
+                    ¿En qué región resides?
+                  </label>
+                  <select id="r-region" name="region" required defaultValue="" className="f-input">
+                    <option value="" disabled>
+                      Elige tu región
+                    </option>
+                    {REGIONES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                    <option value="Extranjero">Resido en el extranjero</option>
+                  </select>
+                </div>
+              ) : null}
+              {falta.ciudad ? (
+                <div className="f-field">
+                  <label htmlFor="r-ciudad">
+                    ¿En qué ciudad resides?
+                  </label>
+                  <input id="r-ciudad" name="ciudad" required minLength={2} maxLength={100} className="f-input" placeholder="Ej.: Viña del Mar" autoComplete="address-level2" />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <button className="btn btn-primary grande" type="submit">
             Sí, reservar mi cupo
           </button>

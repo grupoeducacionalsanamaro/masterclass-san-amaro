@@ -1,6 +1,7 @@
 // Importación de leads: lectura de archivos, detección de columnas y asociación a instituto / masterclass.
 // Todo son funciones puras (sin acceso a la base de datos) para poder probarlas.
 import { marcaDe } from './institutos-marca'
+import { REGIONES } from './formulario'
 
 export type Tabla = { cabecera: string[]; filas: string[][] }
 
@@ -76,6 +77,8 @@ export type Columnas = {
   asociacion: number
   fecha: number
   campana: number
+  ciudad: number
+  region: number
 }
 
 /** Adivina qué columna es cada dato a partir del nombre del encabezado (se puede corregir a mano). */
@@ -96,6 +99,8 @@ export function detectarColumnas(cabecera: string[]): Columnas {
     asociacion: buscar(/profesion.*instituto|instituto.*profesion/, /instituto/, /profesion/, /especialidad|programa|masterclass|curso|interes|situacion/),
     fecha: buscar(/created time|fecha|date/),
     campana: buscar(/campaign name|nombre de la campana|^campana$|campaign/, /campa/),
+    ciudad: buscar(/^city$|ciudad|comuna|city/),
+    region: buscar(/^state$|^region$|regi[oó]n|provincia|^state_province/),
   }
 }
 
@@ -209,4 +214,17 @@ export function mesesEntre(desde: string, hasta: string): string[] {
     }
   }
   return out
+}
+
+/** Región de Chile a partir de un texto libre («RM», «Santiago», «valparaiso»…). Devuelve el nombre oficial o null. */
+export function regionDeTexto(texto: string | null | undefined): string | null {
+  const n = normalizar(texto ?? '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!n) return null
+  if (n === 'rm' || n.includes('metropolitana') || n === 'santiago') return 'Metropolitana de Santiago'
+  if (n.includes('higgins')) return REGIONES.find((r) => r.includes('Higgins')) ?? null
+  for (const r of REGIONES) {
+    const rn = normalizar(r).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
+    if (n === rn || n.includes(rn) || (n.length >= 4 && rn.includes(n))) return r
+  }
+  return null
 }

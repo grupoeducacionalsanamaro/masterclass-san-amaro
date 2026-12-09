@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { posInscripcion, registrarInscripcion } from '@/lib/inscripcion'
 import { perfilDesdeSituacion } from '@/lib/perfiles'
 import { haIniciado } from '@/lib/time'
+import { REGIONES } from '@/lib/formulario'
 import { audit } from '@/lib/audit'
 import type { EnvioParseado } from '@/lib/jotform'
 
@@ -23,13 +24,32 @@ export async function reservarCupo(form: FormData) {
 
   const { data: lead } = await db
     .from('leads')
-    .select('id, nombre, email, whatsapp, profesion, fuente, campana, baja')
+    .select('id, nombre, email, whatsapp, profesion, fuente, campana, baja, ciudad, region')
     .eq('baja_token', d.data.token)
     .maybeSingle()
   const { data: m } = await db.from('masterclasses').select('id, slug, estado, fecha_hora, instituto:institutos(nombre)').eq('slug', d.data.slug).maybeSingle()
   const base = `/reservar/${d.data.token}/${d.data.slug}`
   if (!lead?.email || !m) redirect(base)
   if (m.estado !== 'publicada' || haIniciado(m.fecha_hora)) redirect(`${base}?e=cerrada`)
+
+  // Región y ciudad: las del lead (si el archivo las traía) o las que la persona completa ahora
+  const pedida = String(form.get('region') ?? '').trim()
+  const ciudadPedida = String(form.get('ciudad') ?? '').trim()
+  let region = ((lead.region as string | null) ?? '').trim()
+  let ciudad = ((lead.ciudad as string | null) ?? '').trim()
+  let extranjero = false
+  if (!region) {
+    if (pedida === 'Extranjero') extranjero = true
+    else if ((REGIONES as readonly string[]).includes(pedida)) region = pedida
+    else redirect(`${base}?e=datos`)
+  }
+  if (!ciudad) {
+    if (ciudadPedida.length < 2 || ciudadPedida.length > 100) redirect(`${base}?e=datos`)
+    ciudad = ciudadPedida
+  }
+  if (region !== ((lead.region as string | null) ?? '').trim() || ciudad !== ((lead.ciudad as string | null) ?? '').trim()) {
+    await db.from('leads').update({ region: region || (extranjero ? 'Extranjero' : null), ciudad }).eq('id', lead.id)
+  }
 
   const inst = m.instituto as unknown as { nombre: string } | { nombre: string }[] | null
   const envio: EnvioParseado = {
@@ -38,9 +58,9 @@ export async function reservarCupo(form: FormData) {
     whatsapp: (lead.whatsapp as string | null) ?? '',
     situacion: (lead.profesion as string | null) ?? '',
     perfil: perfilDesdeSituacion(lead.profesion as string | null),
-    residencia: '',
-    region: '',
-    ciudad: '',
+    residencia: extranjero ? 'Extranjero' : 'Chile',
+    region: extranjero ? '' : region,
+    ciudad,
     masterclassId: m.id as string,
     masterclassSlug: m.slug as string,
     masterclassEtiqueta: '',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodificarTexto, detectarColumnas, etiquetaMes, institutoDeTexto, limpiarEmail, limpiarTelefono, mesesEntre, mesChile, parsearCsv, parsearFecha, sugerirDestino, valoresDistintos } from '../leads'
+import { decodificarTexto, detectarColumnas, etiquetaMes, institutoDeTexto, limpiarEmail, limpiarTelefono, mesesEntre, mesChile, parsearCsv, parsearFecha, regionDeTexto, sugerirDestino, valoresDistintos } from '../leads'
 
 const INSTITUTOS = [
   { id: 'i-agc', nombre: 'AGC | Instituto Superior de Odontología.' },
@@ -84,5 +84,22 @@ describe('asociación a instituto y masterclass', () => {
   it('cuenta los valores distintos de una columna', () => {
     const v = valoresDistintos([['a', 'AGC'], ['b', 'AGC'], ['c', 'Harmony']], 1)
     expect(v).toEqual([{ valor: 'AGC', n: 2 }, { valor: 'Harmony', n: 1 }])
+  })
+})
+
+describe('regionDeTexto', () => {
+  it('reconoce regiones escritas de distintas formas', () => {
+    expect(regionDeTexto('RM')).toBe('Metropolitana de Santiago')
+    expect(regionDeTexto('Región Metropolitana')).toBe('Metropolitana de Santiago')
+    expect(regionDeTexto('valparaiso')).toBe('Valparaíso')
+    expect(regionDeTexto('Biobio')).toBe('Biobío')
+    expect(regionDeTexto('O’Higgins')).toContain('Higgins')
+    expect(regionDeTexto('Narnia')).toBeNull()
+    expect(regionDeTexto('')).toBeNull()
+  })
+  it('detecta las columnas de ciudad y región de Meta', () => {
+    const c = detectarColumnas(['full_name', 'email', 'phone_number', 'city', 'state'])
+    expect(c.ciudad).toBe(3)
+    expect(c.region).toBe(4)
   })
 })

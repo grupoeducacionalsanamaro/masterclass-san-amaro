@@ -7,6 +7,7 @@ import { finalizarImportacion, importarLote, iniciarImportacion } from '@/app/ad
 import {
   decodificarTexto,
   detectarColumnas,
+  regionDeTexto,
   FUENTES,
   limpiarEmail,
   limpiarTelefono,
@@ -29,6 +30,8 @@ const CAMPOS: { k: keyof Columnas; label: string; ayuda?: string }[] = [
   { k: 'asociacion', label: 'Profesión e instituto', ayuda: 'con esta columna se asocia cada persona a un instituto o masterclass' },
   { k: 'fecha', label: 'Fecha del lead', ayuda: 'opcional; si no hay, se usa la fecha de hoy' },
   { k: 'campana', label: 'Campaña', ayuda: 'opcional' },
+  { k: 'ciudad', label: 'Ciudad', ayuda: 'opcional; se copia a la inscripción' },
+  { k: 'region', label: 'Región', ayuda: 'opcional; se copia a la inscripción' },
 ]
 
 function aTexto(v: unknown): string {
@@ -142,6 +145,8 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
         profesion: v || null,
         origen: v || null,
         campana: cols.campana >= 0 ? f[cols.campana] || null : null,
+        ciudad: cols.ciudad >= 0 ? f[cols.ciudad] || null : null,
+        region: cols.region >= 0 ? regionDeTexto(f[cols.region]) ?? (f[cols.region] || null) : null,
         fecha: fecha ? fecha.toISOString() : null,
         masterclass_id: d.startsWith('mc:') ? d.slice(3) : null,
         instituto_id: d.startsWith('inst:') ? d.slice(5) : null,
