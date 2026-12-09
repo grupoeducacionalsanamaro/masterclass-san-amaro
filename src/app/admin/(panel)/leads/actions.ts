@@ -5,6 +5,14 @@ import { z } from 'zod'
 import { assertAdmin } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { todasLasFilas } from '@/lib/paginar'
+
+const soloDigitos = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '')
+/** Últimos 9 dígitos: iguala +56 9 1234 5678 con 912345678 */
+const telClave = (s: string | null | undefined) => {
+  const d = soloDigitos(s)
+  return d.length >= 8 ? d.slice(-9) : null
+}
 
 const Inicio = z.object({ archivo: z.string().trim().min(1).max(200), fuente: z.string().trim().min(1).max(60) })
 
@@ -32,17 +40,17 @@ const Fila = z.object({
 })
 const Lote = z.object({ importacionId: z.string().uuid(), filas: z.array(Fila).min(1).max(500) })
 
-export type ResultadoLote = { ok: boolean; error?: string; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number }
+export type ResultadoLote = { ok: boolean; error?: string; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number; yaInscritos: number }
 
 /** Inserta un lote de hasta 500 filas. Las repetidas (misma persona y mismo destino) se omiten. */
 export async function importarLote(input: z.input<typeof Lote>): Promise<ResultadoLote> {
   await assertAdmin()
-  const vacio = { nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0 }
+  const vacio = { nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0, yaInscritos: 0 }
   const p = Lote.safeParse(input)
   if (!p.success) return { ok: false, error: 'Lote inválido', ...vacio }
   const db = createAdminClient()
 
-  const { data: imp } = await db.from('lead_importaciones').select('id, fuente, total, nuevos, duplicados, sin_asociar').eq('id', p.data.importacionId).single()
+  const { data: imp } = await db.from('lead_importaciones').select('id, fuente, total, nuevos, duplicados, sin_asociar, ya_inscritos').eq('id', p.data.importacionId).single()
   if (!imp) return { ok: false, error: 'La importación no existe', ...vacio }
 
   // El instituto siempre se deriva de la masterclass elegida (así nunca quedan inconsistentes)
@@ -53,7 +61,16 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
     for (const m of data ?? []) instDeMc.set(m.id as string, m.instituto_id as string)
   }
 
+  // Personas ya inscritas (mismo correo o WhatsApp): no se guardan como leads para no duplicar
+  const insc = await todasLasFilas<{ email: string | null; whatsapp: string | null }>((d, h) =>
+    db.from('inscripciones').select('email, whatsapp').eq('estado', 'confirmada').range(d, h),
+  )
+  if (insc.error) return { ok: false, error: insc.error, ...vacio }
+  const emailsInscritos = new Set(insc.data.map((x) => (x.email ?? '').trim().toLowerCase()).filter(Boolean))
+  const telsInscritos = new Set(insc.data.map((x) => telClave(x.whatsapp)).filter((x): x is string => Boolean(x)))
+
   const ahora = new Date().toISOString()
+  let yaInscritos = 0
   let invalidos = 0
   let sinAsociar = 0
   const vistos = new Set<string>()
@@ -62,6 +79,10 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
     const email = f.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email) ? f.email : null
     if (!email && !f.whatsapp) {
       invalidos++
+      continue
+    }
+    if ((email && emailsInscritos.has(email)) || (telClave(f.whatsapp) && telsInscritos.has(telClave(f.whatsapp)!))) {
+      yaInscritos++
       continue
     }
     const mcOk = f.masterclass_id && instDeMc.has(f.masterclass_id) ? f.masterclass_id : null
@@ -93,7 +114,7 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
     if (error) return { ok: false, error: error.message, ...vacio }
     nuevos = data?.length ?? 0
   }
-  const duplicados = p.data.filas.length - invalidos - nuevos
+  const duplicados = p.data.filas.length - invalidos - yaInscritos - nuevos
 
   await db
     .from('lead_importaciones')
@@ -102,9 +123,10 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
       nuevos: (imp.nuevos as number) + nuevos,
       duplicados: (imp.duplicados as number) + duplicados,
       sin_asociar: (imp.sin_asociar as number) + sinAsociar,
+      ya_inscritos: ((imp.ya_inscritos as number) ?? 0) + yaInscritos,
     })
     .eq('id', imp.id)
-  return { ok: true, nuevos, duplicados, sinAsociar, invalidos }
+  return { ok: true, nuevos, duplicados, sinAsociar, invalidos, yaInscritos }
 }
 
 export async function finalizarImportacion(id: string): Promise<void> {

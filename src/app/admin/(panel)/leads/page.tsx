@@ -43,7 +43,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
 
   const [{ data: leads, count }, { data: importaciones }, { data: institutos }] = await Promise.all([
     q,
-    supabase.from('lead_importaciones').select('id, archivo, fuente, total, nuevos, duplicados, sin_asociar, created_at').order('created_at', { ascending: false }).limit(30),
+    supabase.from('lead_importaciones').select('id, archivo, fuente, total, nuevos, duplicados, sin_asociar, ya_inscritos, created_at').order('created_at', { ascending: false }).limit(30),
     supabase.from('institutos').select('id, nombre').order('orden').order('nombre'),
   ])
   const total = count ?? 0
@@ -89,7 +89,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
                     {fechaHoraCL(i.created_at as string)} · Fuente: {i.fuente as string}
                   </div>
                   <div style={{ fontSize: 14, marginTop: 4 }}>
-                    {i.total as number} filas · <b>{i.nuevos as number} nuevos</b> · {i.duplicados as number} repetidos · {i.sin_asociar as number} sin asociar
+                    {i.total as number} filas · <b>{i.nuevos as number} nuevos</b> · {i.duplicados as number} repetidos · {i.sin_asociar as number} sin asociar{Number(i.ya_inscritos) > 0 ? ` · ${i.ya_inscritos} ya inscritos (omitidos)` : ''}
                   </div>
                 </div>
                 <form action={eliminarImportacion}>

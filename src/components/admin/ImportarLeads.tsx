@@ -48,7 +48,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
   const [error, setError] = useState('')
   const [leyendo, setLeyendo] = useState(false)
   const [progreso, setProgreso] = useState<{ hecho: number; total: number } | null>(null)
-  const [final, setFinal] = useState<{ total: number; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number } | null>(null)
+  const [final, setFinal] = useState<{ total: number; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number; yaInscritos: number } | null>(null)
 
   const opciones = useMemo(
     () =>
@@ -152,7 +152,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
       setError(ini.error)
       return
     }
-    const acum = { total: filas.length, nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0 }
+    const acum = { total: filas.length, nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0, yaInscritos: 0 }
     setProgreso({ hecho: 0, total: filas.length })
     const TAM = 400
     for (let n = 0; n < filas.length; n += TAM) {
@@ -166,6 +166,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
       acum.duplicados += r.duplicados
       acum.sinAsociar += r.sinAsociar
       acum.invalidos += r.invalidos
+      acum.yaInscritos += r.yaInscritos
       setProgreso({ hecho: Math.min(n + TAM, filas.length), total: filas.length })
     }
     await finalizarImportacion(ini.id)
@@ -184,6 +185,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
             <b>{final.nuevos}</b> leads nuevos guardados.
           </li>
           <li>{final.duplicados} ya estaban cargados (misma persona y mismo destino) y se omitieron.</li>
+          <li>{final.yaInscritos} ya estaban inscritos a una masterclass (mismo correo o WhatsApp) y no se cargaron como leads.</li>
           <li>{final.invalidos} sin correo ni teléfono válido, no se cargaron.</li>
           <li>{final.sinAsociar} quedaron sin instituto ni masterclass (puedes verlos en la lista de leads).</li>
         </ul>
@@ -332,7 +334,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
             </div>
             {resumen ? (
               <p className="muted">
-                {tabla.filas.length} filas · {resumen.conCorreo} con correo · {resumen.sinAsociar} sin asociar · {resumen.sinContacto} sin correo ni teléfono (no se cargarán). Quien ya esté cargado para el mismo destino se omite; el mes del lead sale de su fecha (
+                {tabla.filas.length} filas · {resumen.conCorreo} con correo · {resumen.sinAsociar} sin asociar · {resumen.sinContacto} sin correo ni teléfono (no se cargarán). Quien ya esté cargado para el mismo destino, o ya esté inscrito (mismo correo o WhatsApp), se omite; el mes del lead sale de su fecha (
                 {cols.fecha >= 0 ? 'columna elegida' : `hoy: ${mesChile(new Date())}`}).
               </p>
             ) : null}

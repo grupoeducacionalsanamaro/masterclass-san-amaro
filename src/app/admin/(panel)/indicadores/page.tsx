@@ -73,11 +73,9 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
   const sp = await searchParams
   const f = leerFiltros(sp)
   const supabase = await createClient()
-  // Leads importados que después se inscribieron a una masterclass (misma dirección de correo)
-  let convertidos = supabase.from('captacion').select('id', { count: 'exact', head: true }).eq('tipo', 'lead').eq('ya_inscrito', true).gte('mes', `${f.desde}-01`).lte('mes', `${f.hasta}-01`)
-  if (f.instituto) convertidos = convertidos.eq('instituto_id', f.instituto)
-  if (f.fuente) convertidos = convertidos.eq('fuente', f.fuente)
-  const [{ data, error }, { data: cierres }, { count: leadsInscritos }] = await Promise.all([
+  // Leads de las bases importadas que ya estaban inscritos (se omiten para no duplicar)
+  const convertidos = supabase.from('lead_importaciones').select('ya_inscritos').gte('created_at', `${f.desde}-01T00:00:00-04:00`)
+  const [{ data, error }, { data: cierres }, { data: impRows }] = await Promise.all([
     supabase.rpc('indicadores', { p_desde: `${f.desde}-01`, p_hasta: `${f.hasta}-01` }),
     supabase.from('cierres_mensuales').select('mes, inscritos, leads, created_at').gte('mes', `${f.desde}-01`).lte('mes', `${f.hasta}-01`),
     convertidos,
@@ -156,7 +154,7 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
           { l: 'Inscritos', v: r.total.inscritos, i: UserCheck },
           { l: 'Leads importados', v: r.total.leads, i: Megaphone },
           { l: 'Total captados', v: r.total.inscritos + r.total.leads, i: Users },
-          { l: 'Leads ya inscritos', v: leadsInscritos ?? 0, i: BarChart3 },
+          { l: 'Leads ya inscritos (omitidos)', v: (impRows ?? []).reduce((a, x) => a + Number(x.ya_inscritos ?? 0), 0), i: BarChart3 },
         ].map((k) => (
           <div key={k.l} className="card kpi">
             <span className="ico">
