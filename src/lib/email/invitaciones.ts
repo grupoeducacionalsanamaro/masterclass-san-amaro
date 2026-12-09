@@ -38,6 +38,8 @@ export interface FiltroInvitacion {
   fuente?: string
   /** Vuelve a invitar a quienes ya recibieron una invitación. */
   reinvitar?: boolean
+  /** Masterclass elegidas para la invitación; si no se indica, entran todas las disponibles. */
+  masterclasses?: string[]
 }
 
 const TAM_LOTE = 40
@@ -51,7 +53,7 @@ const remitente = () => process.env.EMAIL_FROM ?? 'Grupo Educacional San Amaro <
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Masterclass publicadas, futuras y con cupos, agrupadas por instituto. */
-export async function masterclassDisponibles(): Promise<Map<string, MasterclassDisponible[]>> {
+export async function masterclassDisponibles(solo?: string[]): Promise<Map<string, MasterclassDisponible[]>> {
   const db = createAdminClient()
   const { data } = await db
     .from('masterclasses_publicas')
@@ -61,7 +63,7 @@ export async function masterclassDisponibles(): Promise<Map<string, MasterclassD
     .gt('cupos_disponibles', 0)
     .order('fecha_hora', { ascending: true })
   const porInstituto = new Map<string, MasterclassDisponible[]>()
-  for (const m of (data ?? []) as MasterclassDisponible[]) {
+  for (const m of ((data ?? []) as MasterclassDisponible[]).filter((x) => !solo || solo.includes(x.id))) {
     porInstituto.set(m.instituto_id, [...(porInstituto.get(m.instituto_id) ?? []), m])
   }
   return porInstituto
@@ -117,7 +119,7 @@ export async function leadsInvitables(f: FiltroInvitacion, ids?: string[]) {
   }
   const emailsIns = new Set(insc.map((x) => (x.email ?? '').trim().toLowerCase()).filter(Boolean))
   const telsIns = new Set(insc.map((x) => tel(x.whatsapp)).filter((x): x is string => Boolean(x)))
-  const disponibles = await masterclassDisponibles()
+  const disponibles = await masterclassDisponibles(f.masterclasses)
 
   for (let d = 0; ; d += 1000) {
     let q = db.from('leads').select('id, nombre, email, whatsapp, instituto_id, baja, baja_token, invitado_en')
@@ -203,11 +205,11 @@ export async function enviarInvitaciones(
 }
 
 /** Correo de prueba: se manda a una dirección del equipo con las masterclass del instituto elegido. No marca a nadie como invitado. */
-export async function enviarPrueba(destino: string, institutoId: string, asunto: string, intro: string): Promise<{ ok: boolean; error?: string }> {
+export async function enviarPrueba(destino: string, institutoId: string, asunto: string, intro: string, solo?: string[]): Promise<{ ok: boolean; error?: string }> {
   const errs = validarInvitacion(asunto, intro)
   if (errs.length) return { ok: false, error: errs.join(' ') }
-  const disp = (await masterclassDisponibles()).get(institutoId)
-  if (!disp?.length) return { ok: false, error: 'Ese instituto no tiene masterclass disponibles para invitar.' }
+  const disp = (await masterclassDisponibles(solo)).get(institutoId)
+  if (!disp?.length) return { ok: false, error: 'Ese instituto no tiene masterclass seleccionadas para invitar.' }
   const nombre = (await nombresInstitutos()).get(institutoId) ?? ''
   const { subject, html } = await armar(asunto, intro, { nombre: 'Nombre', baja_token: '00000000-0000-0000-0000-000000000000' }, nombre, disp, true)
   const { error } = await resend().emails.send({ from: remitente(), to: destino, subject: `[PRUEBA] ${subject}`, html })

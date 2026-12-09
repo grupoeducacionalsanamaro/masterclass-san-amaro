@@ -9,6 +9,7 @@ interface Filtro {
   importacion?: string
   fuente?: string
   reinvitar?: boolean
+  masterclasses?: string[]
 }
 
 export function InvitarLeads({
@@ -37,7 +38,7 @@ export function InvitarLeads({
   async function prueba() {
     setAviso(null)
     setOcupado(true)
-    const r = await enviarPruebaInvitacion({ destino: pruebaA, instituto: pruebaInst, asunto, intro })
+    const r = await enviarPruebaInvitacion({ destino: pruebaA, instituto: pruebaInst, asunto, intro, masterclasses: filtro.masterclasses })
     setOcupado(false)
     setAviso(r.ok ? { tipo: 'ok', texto: `Prueba enviada a ${pruebaA}. Revisa tu bandeja (y spam).` } : { tipo: 'error', texto: r.error ?? 'No se pudo enviar la prueba' })
   }

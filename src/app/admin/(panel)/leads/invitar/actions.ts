@@ -11,6 +11,7 @@ const Filtro = z.object({
   importacion: z.string().uuid().optional(),
   fuente: z.string().max(80).optional(),
   reinvitar: z.boolean().optional(),
+  masterclasses: z.array(z.string().uuid()).max(100).optional(),
 })
 const Textos = z.object({ asunto: z.string().trim().min(1).max(200), intro: z.string().trim().min(1).max(3000) })
 
@@ -35,12 +36,13 @@ export async function enviarLoteInvitacion(input: { ids: string[]; filtro: Filtr
   return r
 }
 
-export async function enviarPruebaInvitacion(input: { destino: string; instituto: string; asunto: string; intro: string }): Promise<{ ok: boolean; error?: string }> {
+export async function enviarPruebaInvitacion(input: { destino: string; instituto: string; asunto: string; intro: string; masterclasses?: string[] }): Promise<{ ok: boolean; error?: string }> {
   await assertAdmin()
   const p = z
     .object({ destino: z.string().trim().email(), instituto: z.string().uuid() })
     .merge(Textos)
+    .extend({ masterclasses: z.array(z.string().uuid()).max(100).optional() })
     .safeParse(input)
   if (!p.success) return { ok: false, error: 'Revisa el correo de destino, el instituto y los textos.' }
-  return enviarPrueba(p.data.destino, p.data.instituto, p.data.asunto, p.data.intro)
+  return enviarPrueba(p.data.destino, p.data.instituto, p.data.asunto, p.data.intro, p.data.masterclasses)
 }

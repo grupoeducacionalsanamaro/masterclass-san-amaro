@@ -3,20 +3,28 @@ import { ArrowLeft } from 'lucide-react'
 import { Encabezado } from '@/components/admin/ui'
 import { InvitarLeads } from '@/components/admin/InvitarLeads'
 import { createClient } from '@/lib/supabase/server'
-import { ASUNTO_INVITACION, INTRO_INVITACION, leadsInvitables } from '@/lib/email/invitaciones'
+import { ASUNTO_INVITACION, INTRO_INVITACION, leadsInvitables, masterclassDisponibles } from '@/lib/email/invitaciones'
 import { fechaHoraCL } from '@/lib/time'
 
 export const dynamic = 'force-dynamic'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export default async function Invitar({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const sp = await searchParams
+export default async function Invitar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const raw = await searchParams
+  const uno = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : undefined)
   const supabase = await createClient()
+  // Todas las masterclass disponibles (para mostrar el selector) y cuáles están elegidas
+  const todas = await masterclassDisponibles()
+  const idsTodas = [...todas.values()].flat().map((m) => m.id)
+  const enviado = uno('sel') === '1'
+  const marcadas = enviado ? [raw.mc ?? []].flat().filter((x): x is string => typeof x === 'string' && UUID.test(x)) : idsTodas
+  const sp = { instituto: uno('instituto'), importacion: uno('importacion'), fuente: uno('fuente'), reinvitar: uno('reinvitar') }
   const filtro = {
     instituto: sp.instituto && UUID.test(sp.instituto) ? sp.instituto : undefined,
     importacion: sp.importacion && UUID.test(sp.importacion) ? sp.importacion : undefined,
     fuente: sp.fuente?.trim() || undefined,
     reinvitar: sp.reinvitar === '1',
+    masterclasses: marcadas,
   }
   const [{ resumen, disponibles }, { data: institutos }, { data: importaciones }] = await Promise.all([
     leadsInvitables(filtro),
@@ -37,11 +45,13 @@ export default async function Invitar({ searchParams }: { searchParams: Promise<
         sub="Envía a tus leads una invitación a las masterclass disponibles de su instituto. Cada persona recibe solo las de su propio instituto."
       />
 
+      <form method="get" style={{ display: 'grid', gap: 18 }}>
+      <input type="hidden" name="sel" value="1" />
       <section className="card" style={{ padding: 'clamp(16px,2vw,26px)', display: 'grid', gap: 12 }}>
         <h2>
           ¿A quiénes <em>invitar</em>?
         </h2>
-        <form method="get" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div>
             <label className="label" htmlFor="i-i">
               Instituto
@@ -78,7 +88,7 @@ export default async function Invitar({ searchParams }: { searchParams: Promise<
             <input type="checkbox" name="reinvitar" value="1" defaultChecked={filtro.reinvitar} /> Incluir a quienes ya recibieron una invitación
           </label>
           <button className="btn btn-primary">Aplicar</button>
-        </form>
+        </div>
 
         <ul style={{ margin: 0, paddingLeft: 22, lineHeight: 1.8 }}>
           <li>
@@ -89,7 +99,7 @@ export default async function Invitar({ searchParams }: { searchParams: Promise<
           {resumen.deBaja > 0 ? <li>{resumen.deBaja} se dieron de baja.</li> : null}
           {resumen.sinCorreo > 0 ? <li>{resumen.sinCorreo} no tienen correo.</li> : null}
           {resumen.sinInstituto > 0 ? <li>{resumen.sinInstituto} no tienen instituto asociado.</li> : null}
-          {resumen.sinMasterclass > 0 ? <li>{resumen.sinMasterclass} son de un instituto sin masterclass disponibles ahora.</li> : null}
+          {resumen.sinMasterclass > 0 ? <li>{resumen.sinMasterclass} son de un instituto sin masterclass seleccionadas.</li> : null}
         </ul>
       </section>
 
@@ -97,26 +107,38 @@ export default async function Invitar({ searchParams }: { searchParams: Promise<
         <h2>
           Masterclass que se <em>ofrecerán</em>
         </h2>
-        {disponibles.size === 0 ? (
+        {todas.size === 0 ? (
           <div className="vacio">
             <strong>No hay masterclass publicadas con cupos</strong>
             Publica una masterclass futura para poder invitar.
           </div>
         ) : (
-          [...disponibles.entries()].map(([instId, mcs]) => (
-            <div key={instId}>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>{nombreInst.get(instId) ?? 'Instituto'}</div>
-              <ul style={{ margin: 0, paddingLeft: 22, lineHeight: 1.7 }}>
-                {mcs.map((m) => (
-                  <li key={m.id}>
-                    {m.titulo} · {fechaHoraCL(m.fecha_hora)} · {m.cupos_disponibles} cupos
-                  </li>
-                ))}
-              </ul>
+          <>
+            <p style={{ fontSize: 14, color: 'var(--muted)', margin: 0 }}>
+              Marca las masterclass que irán en la invitación. Cada persona recibe solo las marcadas que sean de su instituto. Luego pulsa «Aplicar» para actualizar los destinatarios.
+            </p>
+            {[...todas.entries()].map(([instId, mcs]) => (
+              <div key={instId}>
+                <div style={{ fontWeight: 700, marginBottom: 4 }}>{nombreInst.get(instId) ?? 'Instituto'}</div>
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {mcs.map((m) => (
+                    <label key={m.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', paddingLeft: 6 }}>
+                      <input type="checkbox" name="mc" value={m.id} defaultChecked={marcadas.includes(m.id)} style={{ marginTop: 5 }} />
+                      <span>
+                        {m.titulo} · {fechaHoraCL(m.fecha_hora)} · {m.cupos_disponibles} cupos
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div>
+              <button className="btn btn-primary">Aplicar selección</button>
             </div>
-          ))
+          </>
         )}
       </section>
+      </form>
 
       <InvitarLeads
         filtro={filtro}
