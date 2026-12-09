@@ -1852,3 +1852,34 @@ select.f-input {
 .ind-filtros { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
 .ind-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Lista de inscritos: cabe sin scroll horizontal ---------- */
+.tabla-ins { overflow: hidden; }
+.tabla-ins table { table-layout: auto; width: 100%; font-size: 14px; }
+.tabla-ins th { padding: 14px 10px 10px; white-space: normal; }
+.tabla-ins td { padding: 12px 10px; vertical-align: top; overflow-wrap: anywhere; word-break: normal; }
+.tabla-ins th:first-child, .tabla-ins td:first-child { padding-left: 16px; width: 1%; }
+.tabla-ins .nombre { font-weight: 600; color: var(--ink); text-decoration: none; }
+.tabla-ins .nombre:hover { text-decoration: underline; }
+.tabla-ins .dato { font-size: 13.5px; line-height: 1.35; }
+.tabla-ins .dato.suave { color: var(--muted); font-size: 12.5px; }
+.tabla-ins .c-fecha { white-space: nowrap; }
+.tabla-ins .c-acc { white-space: nowrap; text-align: right; padding-right: 16px; }
+.tabla-ins .c-persona { min-width: 190px; }
+.tabla-ins .c-mc { min-width: 190px; }
+.tabla-ins .pill { white-space: nowrap; }
+@media (max-width: 1280px) {
+  .tabla-ins thead { display: none; }
+  .tabla-ins table, .tabla-ins tbody { display: block; }
+  .tabla-ins tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; padding: 16px; border-top: 1px solid var(--line); position: relative; }
+  .tabla-ins tbody tr:first-child { border-top: 0; }
+  .tabla-ins td, .tabla-ins th:first-child, .tabla-ins td:first-child { display: block; padding: 0; border: 0; width: auto; min-width: 0; }
+  .tabla-ins td[data-label]::before { content: attr(data-label); display: block; font: 600 11px/1.2 var(--font-body), sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .tabla-ins td.c-sel { position: absolute; top: 16px; right: 16px; }
+  .tabla-ins td.c-persona { padding-right: 34px; grid-column: 1 / -1; }
+  .tabla-ins td.c-acc { text-align: left; grid-column: 1 / -1; }
+  .tabla-ins td.c-acc:empty { display: none; }
+  .tabla-ins tr.vacia { display: block; }
+}
+
+.tabla-ins .c-perfil { overflow-wrap: normal; word-break: normal; }

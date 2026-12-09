@@ -56,40 +56,50 @@ export function TablaInscritos({
       </div>
       {msg ? <p role="status" className="text-sm ok-ink">{msg}</p> : null}
 
-      <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="border-b border-line text-left text-muted">
+      {/* Sin scroll horizontal: las columnas se ajustan y, en pantallas angostas, cada fila pasa a ser una tarjeta */}
+      <div className="card tabla-ins">
+        <table>
+          <thead>
             <tr>
-              <th className="p-3">
+              <th className="c-sel">
                 <input type="checkbox" aria-label="Seleccionar todos" checked={todos} onChange={() => setSel(todos ? new Set() : new Set(filas.map((f) => f.id)))} />
               </th>
-              <th className="p-3">Nombre</th>
-              <th className="p-3">Contacto</th>
-              <th className="p-3">Perfil</th>
-              <th className="p-3">Masterclass</th>
-              <th className="p-3">Registro</th>
-              <th className="p-3">Estado</th>
-              <th className="p-3">Asistió</th>
-              <th className="p-3">Último correo</th>
-              <th className="p-3"></th>
+              <th>Persona</th>
+              <th>Perfil</th>
+              <th>Masterclass</th>
+              <th>Registro</th>
+              <th>Estado</th>
+              <th>Correos</th>
+              <th aria-label="Acciones" />
             </tr>
           </thead>
           <tbody>
             {filas.length === 0 ? (
-              <tr><td colSpan={10} className="p-6 text-center text-muted">No hay inscritos con estos filtros.</td></tr>
+              <tr className="vacia"><td colSpan={8} className="p-6 text-center text-muted">No hay inscritos con estos filtros.</td></tr>
             ) : (
               filas.map((f) => (
-                <tr key={f.id} className="border-b border-line last:border-0 align-top">
-                  <td className="p-3"><input type="checkbox" aria-label={`Seleccionar ${f.nombre}`} checked={sel.has(f.id)} onChange={() => alternar(f.id)} /></td>
-                  <td className="p-3 font-medium"><Link href={`/admin/inscritos/${f.id}`} className="text-navy hover:underline">{f.nombre}</Link></td>
-                  <td className="p-3"><div>{f.email}</div><div className="text-xs text-muted">{f.whatsapp}</div></td>
-                  <td className="p-3">{nombrePerfil(f.perfil)}</td>
-                  <td className="p-3"><div>{f.masterclass_titulo ?? <span className="text-muted">— (futura instancia)</span>}</div><div className="text-xs text-muted">{f.instituto_nombre}</div></td>
-                  <td className="p-3 whitespace-nowrap">{fechaHoraCL(f.created_at)}</td>
-                  <td className="p-3"><EstadoPill estado={f.estado} /></td>
-                  <td className="p-3">{f.asistio === true ? 'Sí' : f.asistio === false ? 'No' : '—'}</td>
-                  <td className="p-3 text-xs">{f.ultimo_envio ? fechaHoraCL(f.ultimo_envio) : '—'}<div className="text-muted">{f.recibio_recordatorio ? 'Recordatorio ✓ ' : ''}{f.recibio_enlace ? 'Enlace ✓' : ''}</div></td>
-                  <td className="p-3 whitespace-nowrap">
+                <tr key={f.id}>
+                  <td className="c-sel"><input type="checkbox" aria-label={`Seleccionar ${f.nombre}`} checked={sel.has(f.id)} onChange={() => alternar(f.id)} /></td>
+                  <td data-label="Persona" className="c-persona">
+                    <Link href={`/admin/inscritos/${f.id}`} className="nombre">{f.nombre}</Link>
+                    <div className="dato">{f.email}</div>
+                    {f.whatsapp ? <div className="dato suave">{f.whatsapp}</div> : null}
+                  </td>
+                  <td data-label="Perfil" className="c-perfil">{nombrePerfil(f.perfil)}</td>
+                  <td data-label="Masterclass" className="c-mc">
+                    <div>{f.masterclass_titulo ?? <span className="text-muted">— (futura instancia)</span>}</div>
+                    {f.instituto_nombre ? <div className="dato suave">{f.instituto_nombre}</div> : null}
+                  </td>
+                  <td data-label="Registro" className="c-fecha">{fechaHoraCL(f.created_at)}</td>
+                  <td data-label="Estado">
+                    <EstadoPill estado={f.estado} />
+                    <div className="dato suave">Asistió: {f.asistio === true ? 'Sí' : f.asistio === false ? 'No' : '—'}</div>
+                  </td>
+                  <td data-label="Correos" className="c-fecha">
+                    <div className="dato">{f.ultimo_envio ? fechaHoraCL(f.ultimo_envio) : '—'}</div>
+                    {f.recibio_recordatorio || f.recibio_enlace ? <div className="dato suave">{[f.recibio_recordatorio ? 'Recordatorio ✓' : '', f.recibio_enlace ? 'Enlace ✓' : ''].filter(Boolean).join(' · ')}</div> : null}
+                  </td>
+                  <td className="c-acc">
                     {f.estado === 'confirmada' ? <button className="err-ink hover:underline" onClick={() => estado(f.id, 'cancelar')}>Cancelar</button> : null}
                     {f.estado === 'cancelada' && f.masterclass_id ? <button className="text-navy hover:underline" onClick={() => estado(f.id, 'reactivar')}>Reactivar</button> : null}
                   </td>
