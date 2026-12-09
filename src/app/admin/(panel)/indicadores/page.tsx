@@ -73,9 +73,14 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
   const sp = await searchParams
   const f = leerFiltros(sp)
   const supabase = await createClient()
-  const [{ data, error }, { data: cierres }] = await Promise.all([
+  // Leads importados que después se inscribieron a una masterclass (misma dirección de correo)
+  let convertidos = supabase.from('captacion').select('id', { count: 'exact', head: true }).eq('tipo', 'lead').eq('ya_inscrito', true).gte('mes', `${f.desde}-01`).lte('mes', `${f.hasta}-01`)
+  if (f.instituto) convertidos = convertidos.eq('instituto_id', f.instituto)
+  if (f.fuente) convertidos = convertidos.eq('fuente', f.fuente)
+  const [{ data, error }, { data: cierres }, { count: leadsInscritos }] = await Promise.all([
     supabase.rpc('indicadores', { p_desde: `${f.desde}-01`, p_hasta: `${f.hasta}-01` }),
     supabase.from('cierres_mensuales').select('mes, inscritos, leads, created_at').gte('mes', `${f.desde}-01`).lte('mes', `${f.hasta}-01`),
+    convertidos,
   ])
   const todas = ((data ?? []) as FilaConteo[]).map((r) => ({ ...r, n: Number(r.n) }))
   const filas = aplicarFiltros(todas, f)
@@ -86,7 +91,6 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
   const fuentes = [...new Set(todas.map((x) => x.fuente))].sort()
   const cierrePorMes = new Map((cierres ?? []).map((c) => [(c.mes as string).slice(0, 7), c]))
   const maxMes = Math.max(1, ...r.meses.map((m) => m.inscritos + m.leads))
-  const mejor = [...r.meses].sort((a, b) => b.inscritos + b.leads - (a.inscritos + a.leads))[0]
   const qs = new URLSearchParams({ desde: f.desde, hasta: f.hasta, ...(f.instituto ? { instituto: f.instituto } : {}), ...(f.fuente ? { fuente: f.fuente } : {}) }).toString()
 
   return (
@@ -150,9 +154,9 @@ export default async function Indicadores({ searchParams }: { searchParams: Prom
       <div className="kpis">
         {[
           { l: 'Inscritos', v: r.total.inscritos, i: UserCheck },
-          { l: 'Leads', v: r.total.leads, i: Megaphone },
+          { l: 'Leads importados', v: r.total.leads, i: Megaphone },
           { l: 'Total captados', v: r.total.inscritos + r.total.leads, i: Users },
-          { l: mejor && mejor.inscritos + mejor.leads > 0 ? `Mejor: ${etiquetaMes(mejor.mes)}` : 'Mejor mes', v: mejor ? mejor.inscritos + mejor.leads : 0, i: BarChart3 },
+          { l: 'Leads ya inscritos', v: leadsInscritos ?? 0, i: BarChart3 },
         ].map((k) => (
           <div key={k.l} className="card kpi">
             <span className="ico">

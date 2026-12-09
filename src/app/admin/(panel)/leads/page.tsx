@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'
 const POR_PAGINA = 50
 
 interface Lead {
+  tipo: 'inscrito' | 'lead'
   id: string
   fecha: string
   nombre: string | null
@@ -28,8 +29,9 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
 
   let q = supabase
     .from('captacion')
-    .select('id, fecha, nombre, email, whatsapp, profesion, masterclass_titulo, instituto_nombre, fuente, ya_inscrito', { count: 'exact' })
-    .eq('tipo', 'lead')
+    .select('tipo, id, fecha, nombre, email, whatsapp, profesion, masterclass_titulo, instituto_nombre, fuente, ya_inscrito', { count: 'exact' })
+  // Un inscrito también es un lead: la lista junta ambos y se puede filtrar por origen
+  if (sp.origen === 'inscrito' || sp.origen === 'lead') q = q.eq('tipo', sp.origen)
   if (sp.instituto) q = q.eq('instituto_id', sp.instituto)
   if (sp.fuente) q = q.eq('fuente', sp.fuente)
   if (sp.sin === '1') q = q.is('instituto_id', null)
@@ -47,13 +49,16 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
   const total = count ?? 0
   const paginas = Math.max(Math.ceil(total / POR_PAGINA), 1)
   const filtros = new URLSearchParams()
-  for (const k of ['q', 'instituto', 'fuente', 'sin']) if (sp[k]) filtros.set(k, sp[k]!)
+  for (const k of ['q', 'instituto', 'fuente', 'sin', 'origen']) if (sp[k]) filtros.set(k, sp[k]!)
   const link = (p: number) => `/admin/leads?${new URLSearchParams({ ...Object.fromEntries(filtros), pagina: String(p) })}`
-  const exportar = `/admin/indicadores/exportar?tipo=leads${filtros.toString() ? `&${filtros}` : ''}`
+  const tipoExport = sp.origen === 'lead' ? 'leads' : sp.origen === 'inscrito' ? 'inscritos' : 'base'
+  const exportFiltros = new URLSearchParams(filtros)
+  exportFiltros.delete('origen')
+  const exportar = `/admin/indicadores/exportar?tipo=${tipoExport}${exportFiltros.toString() ? `&${exportFiltros}` : ''}`
 
   return (
     <>
-      <Encabezado titulo="Leads" enfasis="importados" sub="Personas que dejaron sus datos en formularios de publicidad u otras bases, asociadas a un instituto o masterclass.">
+      <Encabezado titulo="Base de" enfasis="leads" sub="Todas las personas captadas: inscritos a las masterclass y leads importados desde formularios de publicidad u otras bases, cada uno asociado a un instituto o masterclass.">
         <Link href="/admin/leads/importar" className="btn btn-primary grande">
           <Upload size={19} /> Importar base
         </Link>
@@ -66,24 +71,20 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
         <h2>
           Bases <em>importadas</em>
         </h2>
-        <div style={{ overflowX: 'auto' }}>
+        <div className="tabla-ins">
           <table>
             <thead>
               <tr>
                 <th>Archivo</th>
-                <th>Fuente</th>
                 <th>Fecha</th>
-                <th>Filas</th>
-                <th>Nuevos</th>
-                <th>Repetidos</th>
-                <th>Sin asociar</th>
-                <th />
+                <th>Resultado</th>
+                <th aria-label="Acciones" />
               </tr>
             </thead>
             <tbody>
               {(importaciones ?? []).length === 0 ? (
-                <tr>
-                  <td colSpan={8}>
+                <tr className="vacia">
+                  <td colSpan={4}>
                     <div className="vacio">
                       <strong>Aún no importas ninguna base</strong>
                       Usa «Importar base» para cargar el archivo de tu formulario de Meta.
@@ -93,14 +94,17 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
               ) : (
                 (importaciones ?? []).map((i) => (
                   <tr key={i.id as string}>
-                    <td>{i.archivo as string}</td>
-                    <td>{i.fuente as string}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{fechaHoraCL(i.created_at as string)}</td>
-                    <td>{i.total as number}</td>
-                    <td>{i.nuevos as number}</td>
-                    <td>{i.duplicados as number}</td>
-                    <td>{i.sin_asociar as number}</td>
-                    <td>
+                    <td data-label="Archivo">
+                      <div style={{ fontWeight: 600 }}>{i.archivo as string}</div>
+                      <div className="dato suave">Fuente: {i.fuente as string}</div>
+                    </td>
+                    <td data-label="Fecha" className="c-fecha">
+                      {fechaHoraCL(i.created_at as string)}
+                    </td>
+                    <td data-label="Resultado">
+                      {i.total as number} filas · <b>{i.nuevos as number} nuevos</b> · {i.duplicados as number} repetidos · {i.sin_asociar as number} sin asociar
+                    </td>
+                    <td className="c-acc">
                       <form action={eliminarImportacion}>
                         <input type="hidden" name="id" value={i.id as string} />
                         <button className="btn chico" title="Borra esta carga y todos sus leads">
@@ -113,12 +117,11 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
               )}
             </tbody>
           </table>
-        </div>
-      </section>
+        </div>      </section>
 
       <section className="card" style={{ padding: 'clamp(16px,2vw,26px)', display: 'grid', gap: 12 }}>
         <h2>
-          Lista de <em>leads</em> ({total})
+          Personas <em>captadas</em> ({total})
         </h2>
         <form method="get" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div>
@@ -126,6 +129,16 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
               Buscar
             </label>
             <input id="f-q" name="q" defaultValue={sp.q ?? ''} className="input" placeholder="Nombre o correo" />
+          </div>
+          <div>
+            <label className="label" htmlFor="f-o">
+              Origen
+            </label>
+            <select id="f-o" name="origen" defaultValue={sp.origen ?? ''} className="input">
+              <option value="">Inscritos y importados</option>
+              <option value="inscrito">Solo inscritos</option>
+              <option value="lead">Solo importados</option>
+            </select>
           </div>
           <div>
             <label className="label" htmlFor="f-i">
@@ -151,16 +164,14 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
           </label>
           <button className="btn btn-primary">Filtrar</button>
         </form>
-        <div style={{ overflowX: 'auto' }}>
+        <div className="tabla-ins">
           <table>
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th>Correo</th>
-                <th>WhatsApp</th>
-                <th>Profesión / instituto (archivo)</th>
-                <th>Instituto</th>
-                <th>Masterclass</th>
+                <th>Origen</th>
+                <th>Persona</th>
+                <th>Profesión</th>
+                <th>Instituto y masterclass</th>
                 <th>Fuente</th>
                 <th>Fecha</th>
                 <th>Ya inscrito</th>
@@ -168,32 +179,38 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
             </thead>
             <tbody>
               {((leads ?? []) as Lead[]).length === 0 ? (
-                <tr>
-                  <td colSpan={9}>
+                <tr className="vacia">
+                  <td colSpan={7}>
                     <div className="vacio">
-                      <strong>Sin leads para mostrar</strong>
+                      <strong>Sin resultados para mostrar</strong>
                     </div>
                   </td>
                 </tr>
               ) : (
                 ((leads ?? []) as Lead[]).map((l) => (
-                  <tr key={l.id}>
-                    <td>{l.nombre ?? '—'}</td>
-                    <td>{l.email ?? '—'}</td>
-                    <td>{l.whatsapp ?? '—'}</td>
-                    <td>{l.profesion ?? '—'}</td>
-                    <td>{l.instituto_nombre ?? <span className="pill p-warn">Sin asociar</span>}</td>
-                    <td>{l.masterclass_titulo ?? '—'}</td>
-                    <td>{l.fuente}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{fechaHoraCL(l.fecha)}</td>
-                    <td>{l.ya_inscrito ? <span className="pill p-ok">Sí</span> : <span className="pill">No</span>}</td>
+                  <tr key={`${l.tipo}-${l.id}`}>
+                    <td data-label="Origen">{l.tipo === 'inscrito' ? <span className="pill p-ok">Inscrito</span> : <span className="pill p-info">Importado</span>}</td>
+                    <td data-label="Persona" className="c-persona">
+                      <div className="nombre">{l.nombre ?? '—'}</div>
+                      <div className="dato">{l.email ?? '—'}</div>
+                      {l.whatsapp ? <div className="dato suave">{l.whatsapp}</div> : null}
+                    </td>
+                    <td data-label="Profesión">{l.profesion ?? '—'}</td>
+                    <td data-label="Instituto y masterclass" className="c-mc">
+                      <div>{l.masterclass_titulo ?? '—'}</div>
+                      <div className="dato suave">{l.instituto_nombre ?? <span className="pill p-warn">Sin asociar</span>}</div>
+                    </td>
+                    <td data-label="Fuente">{l.fuente}</td>
+                    <td data-label="Fecha" className="c-fecha">
+                      {fechaHoraCL(l.fecha)}
+                    </td>
+                    <td data-label="Ya inscrito">{l.ya_inscrito ? <span className="pill p-ok">Sí</span> : <span className="pill">No</span>}</td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
-        </div>
-        {paginas > 1 ? (
+        </div>        {paginas > 1 ? (
           <nav style={{ display: 'flex', gap: 10, alignItems: 'center' }} aria-label="Páginas">
             {pagina > 1 ? (
               <Link className="btn chico" href={link(pagina - 1)}>
