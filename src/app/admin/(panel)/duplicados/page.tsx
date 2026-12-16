@@ -1,14 +1,17 @@
 import { createClient } from '@/lib/supabase/server'
+import { calcularSobrantes, type FilaDuplicada } from '@/lib/duplicados'
+import { BorrarDuplicados } from '@/components/admin/BorrarDuplicados'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Duplicados() {
   const supabase = await createClient()
   const [{ data }, { data: barridos }] = await Promise.all([
-    supabase.from('inscritos_posibles_duplicados').select('id, nombre, email, whatsapp, motivo, grupo, created_at').order('grupo').order('created_at'),
+    supabase.from('inscritos_posibles_duplicados').select('id, nombre, email, whatsapp, masterclass_id, motivo, grupo, created_at').order('grupo').order('created_at'),
     supabase.from('audit_log').select('id, despues, created_at').eq('accion', 'barrido_duplicados').order('created_at', { ascending: false }).limit(10),
   ])
-  const fmt = (d: string) => new Date(d).toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' })
+  const sobrantes = calcularSobrantes((data ?? []) as unknown as FilaDuplicada[])
+  const fmt =(d: string) => new Date(d).toLocaleString('es-CL', { timeZone: 'America/Santiago', dateStyle: 'short', timeStyle: 'short' })
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-navy">Posibles duplicados</h1>
@@ -16,6 +19,9 @@ export default async function Duplicados() {
         Cada 30 minutos el sistema elimina automáticamente de Leads los registros repetidos (mismo nombre, teléfono y correo) y los que ya están inscritos.
         Los inscritos nunca se borran solos: aquí aparecen los casos dudosos (mismo teléfono con correos distintos, por ejemplo por un error de tipeo) para que los revises.
       </p>
+      <section className="card p-3">
+        <BorrarDuplicados cantidad={sobrantes.length} />
+      </section>
       <section className="card overflow-x-auto">
         <h2 className="p-3 font-semibold">Inscritos por revisar ({data?.length ?? 0})</h2>
         <table className="w-full text-sm">
