@@ -69,3 +69,5 @@ select b.id, b.nombre, b.email, b.whatsapp, b.masterclass_id, b.created_at,
     or (b.t is not null and exists (select 1 from b o where o.e = b.e and o.t is not null and o.t <> b.t));
 
 select cron.schedule('masterclass-limpiar-duplicados', '*/30 * * * *', $$ select public.limpiar_duplicados() $$);
+
+grant select on inscritos_posibles_duplicados to authenticated, service_role;
