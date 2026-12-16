@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { useEffect, useState } from 'react'
 import { MovilPanel } from '@/components/admin/MovilPanel'
-import { BarChart3, Building2, CalendarDays, Contact, ExternalLink, History, LayoutDashboard, LogOut, Mail, Menu, Moon, ShieldCheck, Sun, Users, X } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, Contact, CopyCheck, ExternalLink, History, LayoutDashboard, LogOut, Mail, Menu, Moon, ShieldCheck, Sun, Users, X } from 'lucide-react'
 
 const GRUPOS: { titulo?: string; items: { href: string; label: string; icon: typeof Menu }[] }[] = [
   { items: [{ href: '/admin', label: 'Inicio', icon: LayoutDashboard }] },
@@ -15,6 +15,7 @@ const GRUPOS: { titulo?: string; items: { href: string; label: string; icon: typ
       { href: '/admin/masterclasses', label: 'Masterclass', icon: CalendarDays },
       { href: '/admin/inscritos', label: 'Inscritos', icon: Users },
       { href: '/admin/leads', label: 'Leads', icon: Contact },
+      { href: '/admin/duplicados', label: 'Posibles duplicados', icon: CopyCheck },
     ],
   },
   { titulo: 'Marketing', items: [{ href: '/admin/indicadores', label: 'Indicadores', icon: BarChart3 }] },
