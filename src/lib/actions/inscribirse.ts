@@ -11,6 +11,7 @@ import { crearEnvioJotform } from '@/lib/jotform-envio'
 import { posInscripcion, registrarInscripcion } from '@/lib/inscripcion'
 import { PERFILES, perfilDesdeSituacion } from '@/lib/perfiles'
 import { haIniciado } from '@/lib/time'
+import { validarCorreo } from '@/lib/correo-servidor'
 
 // Límite de tasa por IP (en memoria): frena ráfagas de un mismo origen.
 const ventana = new Map<string, number[]>()
@@ -71,6 +72,9 @@ export async function inscribirse(form: FormData): Promise<RespuestaInscripcion>
     return { ok: false, errores }
   }
   const d = p.data
+  // Correo mal escrito o inexistente: se avisa en el campo y no se inscribe
+  const vc = await validarCorreo(d.email)
+  if (!vc.ok) return { ok: false, errores: { email: vc.mensaje } }
   const perfil = perfilDesdeSituacion(d.situacion)
   const situacionTexto = d.situacion === 'Otro' && d.otro ? `Otro: ${d.otro}` : d.situacion
 

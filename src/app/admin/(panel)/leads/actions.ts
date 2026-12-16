@@ -6,6 +6,8 @@ import { assertAdmin, assertStaff } from '@/lib/auth'
 import { audit } from '@/lib/audit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { todasLasFilas } from '@/lib/paginar'
+import { limpiarCorreo, sugerirCorreo } from '@/lib/correo'
+import { dominioRecibeCorreo } from '@/lib/correo-servidor'
 
 const soloDigitos = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '')
 /** Últimos 9 dígitos: iguala +56 9 1234 5678 con 912345678 */
@@ -42,12 +44,12 @@ const Fila = z.object({
 })
 const Lote = z.object({ importacionId: z.string().uuid(), filas: z.array(Fila).min(1).max(500) })
 
-export type ResultadoLote = { ok: boolean; error?: string; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number; yaInscritos: number }
+export type ResultadoLote = { ok: boolean; error?: string; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number; yaInscritos: number; corregidos: number; correosInvalidos: number }
 
 /** Inserta un lote de hasta 500 filas. Las repetidas (misma persona y mismo destino) se omiten. */
 export async function importarLote(input: z.input<typeof Lote>): Promise<ResultadoLote> {
   await assertStaff()
-  const vacio = { nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0, yaInscritos: 0 }
+  const vacio = { nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0, yaInscritos: 0, corregidos: 0, correosInvalidos: 0 }
   const p = Lote.safeParse(input)
   if (!p.success) return { ok: false, error: 'Lote inválido', ...vacio }
   const db = createAdminClient()
@@ -71,14 +73,38 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
   const emailsInscritos = new Set(insc.data.map((x) => (x.email ?? '').trim().toLowerCase()).filter(Boolean))
   const telsInscritos = new Set(insc.data.map((x) => telClave(x.whatsapp)).filter((x): x is string => Boolean(x)))
 
+  // Leads ya cargados: la misma persona (correo o WhatsApp) no se vuelve a cargar, ni en otro destino
+  const prev = await todasLasFilas<{ email: string | null; whatsapp: string | null }>((d, h) => db.from('leads').select('email, whatsapp').range(d, h))
+  if (prev.error) return { ok: false, error: prev.error, ...vacio }
+  const emailsLeads = new Set(prev.data.map((x) => (x.email ?? '').trim().toLowerCase()).filter(Boolean))
+  const telsLeads = new Set(prev.data.map((x) => telClave(x.whatsapp)).filter((x): x is string => Boolean(x)))
+
+  // Correos: se corrigen los errores de tipeo conocidos (gmail.con → gmail.com) y se descartan los que no existen
+  let corregidos = 0
+  let correosInvalidos = 0
+  const dominios = [...new Set(p.data.filas.map((f) => limpiarCorreo(f.email ?? '')).filter((x): x is string => Boolean(x)).map((e) => (sugerirCorreo(e) ?? e).split('@')[1]))]
+  const recibe = new Map<string, boolean>()
+  await Promise.all(dominios.map(async (d) => recibe.set(d, await dominioRecibeCorreo(d))))
+
   const ahora = new Date().toISOString()
   let yaInscritos = 0
   let invalidos = 0
   let sinAsociar = 0
-  const vistos = new Set<string>()
+  const emailsVistos = new Set<string>()
+  const telsVistos = new Set<string>()
   const filas: Record<string, unknown>[] = []
   for (const f of p.data.filas) {
-    const email = f.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email) ? f.email : null
+    let email: string | null = null
+    const limpio = limpiarCorreo(f.email ?? '')
+    if (limpio) {
+      const sug = sugerirCorreo(limpio)
+      const final = sug ?? limpio
+      if (recibe.get(final.split('@')[1]) === false) correosInvalidos++
+      else {
+        email = final
+        if (sug) corregidos++
+      }
+    } else if (f.email) correosInvalidos++
     if (!email && !f.whatsapp) {
       invalidos++
       continue
@@ -90,10 +116,11 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
     const mcOk = f.masterclass_id && instDeMc.has(f.masterclass_id) ? f.masterclass_id : null
     const instituto_id = mcOk ? instDeMc.get(mcOk)! : f.instituto_id
     if (!mcOk && !instituto_id) sinAsociar++
-    // Repetidas dentro del mismo lote (el índice único solo las ve entre lotes)
-    const clave = `${email ?? f.whatsapp}|${mcOk ?? instituto_id ?? ''}`.toLowerCase()
-    if (vistos.has(clave)) continue
-    vistos.add(clave)
+    // Repetidas: ya cargadas antes, o dentro de este mismo archivo (mismo correo o mismo WhatsApp)
+    const tk = telClave(f.whatsapp)
+    if ((email && (emailsLeads.has(email) || emailsVistos.has(email))) || (tk && (telsLeads.has(tk) || telsVistos.has(tk)))) continue
+    if (email) emailsVistos.add(email)
+    if (tk) telsVistos.add(tk)
     const fecha = f.fecha && !isNaN(new Date(f.fecha).getTime()) ? new Date(f.fecha).toISOString() : ahora
     filas.push({
       importacion_id: imp.id,
@@ -130,7 +157,7 @@ export async function importarLote(input: z.input<typeof Lote>): Promise<Resulta
       ya_inscritos: ((imp.ya_inscritos as number) ?? 0) + yaInscritos,
     })
     .eq('id', imp.id)
-  return { ok: true, nuevos, duplicados, sinAsociar, invalidos, yaInscritos }
+  return { ok: true, nuevos, duplicados, sinAsociar, invalidos, yaInscritos, corregidos, correosInvalidos }
 }
 
 export async function finalizarImportacion(id: string): Promise<void> {

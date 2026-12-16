@@ -21,7 +21,7 @@ export default async function Reservar({ params, searchParams }: { params: Promi
 
   let contenido: React.ReactNode
   if (!lead || !m) {
-    contenido = <Aviso titulo="Enlace no válido" texto="No pudimos encontrar esta invitación. Puedes ver las masterclass disponibles en nuestro sitio." />
+    contenido = <Aviso titulo="Esta invitación ya no está activa" texto="Si ya reservaste tu cupo, revisa el correo de confirmación que te enviamos. También puedes ver las masterclass disponibles en nuestro sitio." />
   } else if (m.estado !== 'publicada' || haIniciado(m.fecha_hora) || m.cupos_disponibles <= 0 || e === 'cerrada') {
     contenido = <Aviso titulo="Esta masterclass ya no está disponible" texto="Se agotaron los cupos o ya comenzó. Mira las próximas fechas en nuestro sitio." />
   } else {

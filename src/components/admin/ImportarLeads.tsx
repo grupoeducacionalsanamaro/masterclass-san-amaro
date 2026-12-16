@@ -21,6 +21,7 @@ import {
   type MasterclassOpc,
   type Tabla,
 } from '@/lib/leads'
+import { limpiarCorreo } from '@/lib/correo'
 
 const CAMPOS: { k: keyof Columnas; label: string; ayuda?: string }[] = [
   { k: 'nombre', label: 'Nombre' },
@@ -51,7 +52,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
   const [error, setError] = useState('')
   const [leyendo, setLeyendo] = useState(false)
   const [progreso, setProgreso] = useState<{ hecho: number; total: number } | null>(null)
-  const [final, setFinal] = useState<{ total: number; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number; yaInscritos: number } | null>(null)
+  const [final, setFinal] = useState<{ total: number; nuevos: number; duplicados: number; sinAsociar: number; invalidos: number; yaInscritos: number; corregidos: number; correosInvalidos: number } | null>(null)
 
   const opciones = useMemo(
     () =>
@@ -140,7 +141,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
       const fecha = cols.fecha >= 0 ? parsearFecha(f[cols.fecha]) : null
       return {
         nombre: nombre || null,
-        email: cols.email >= 0 ? limpiarEmail(f[cols.email]) : null,
+        email: cols.email >= 0 ? limpiarCorreo(f[cols.email]) : null, // el servidor corrige los errores de tipeo y los cuenta
         whatsapp: cols.telefono >= 0 ? limpiarTelefono(f[cols.telefono]) : null,
         profesion: v || null,
         origen: v || null,
@@ -157,7 +158,7 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
       setError(ini.error)
       return
     }
-    const acum = { total: filas.length, nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0, yaInscritos: 0 }
+    const acum = { total: filas.length, nuevos: 0, duplicados: 0, sinAsociar: 0, invalidos: 0, yaInscritos: 0, corregidos: 0, correosInvalidos: 0 }
     setProgreso({ hecho: 0, total: filas.length })
     const TAM = 400
     for (let n = 0; n < filas.length; n += TAM) {
@@ -172,6 +173,8 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
       acum.sinAsociar += r.sinAsociar
       acum.invalidos += r.invalidos
       acum.yaInscritos += r.yaInscritos
+      acum.corregidos += r.corregidos
+      acum.correosInvalidos += r.correosInvalidos
       setProgreso({ hecho: Math.min(n + TAM, filas.length), total: filas.length })
     }
     await finalizarImportacion(ini.id)
@@ -189,8 +192,14 @@ export function ImportarLeads({ institutos, masterclasses }: { institutos: Insti
           <li>
             <b>{final.nuevos}</b> leads nuevos guardados.
           </li>
-          <li>{final.duplicados} ya estaban cargados (misma persona y mismo destino) y se omitieron.</li>
+          <li>{final.duplicados} repetidos (mismo correo o WhatsApp, ya cargados o repetidos en el archivo) y se dejaron fuera.</li>
           <li>{final.yaInscritos} ya estaban inscritos a una masterclass (mismo correo o WhatsApp) y no se cargaron como leads.</li>
+          {final.corregidos > 0 && (
+            <li>
+              <b>{final.corregidos}</b> correos tenían un error de escritura (por ejemplo «gmail.con») y se corrigieron solos.
+            </li>
+          )}
+          {final.correosInvalidos > 0 && <li>{final.correosInvalidos} correos eran inválidos o no existen y se cargaron sin correo (o no se cargaron, si tampoco tenían teléfono).</li>}
           <li>{final.invalidos} sin correo ni teléfono válido, no se cargaron.</li>
           <li>{final.sinAsociar} quedaron sin instituto ni masterclass (puedes verlos en la lista de leads).</li>
         </ul>

@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Calendar, Check, Clock, ShieldCheck } from 'luci
 import { inscribirse } from '@/lib/actions/inscribirse'
 import { FUTURA, REGIONES, type OpcionMasterclass } from '@/lib/formulario'
 import { PERFILES, perfilDesdeSituacion } from '@/lib/perfiles'
+import { sugerirCorreo } from '@/lib/correo'
 
 type Valores = {
   nombre: string
@@ -43,7 +44,11 @@ function validarPaso(paso: number, v: Valores): Record<string, string> {
   if (paso === 0) {
     if (v.nombre.trim().length < 2) e.nombre = 'Escribe tu nombre'
     if (v.apellidos.trim().length < 2) e.apellidos = 'Escribe tus apellidos'
-    if (!EMAIL_RE.test(v.email.trim())) e.email = 'Revisa tu correo electrónico'
+    if (!EMAIL_RE.test(v.email.trim())) e.email = 'El correo no es válido. Revisa que esté bien escrito.'
+    else {
+      const sug = sugerirCorreo(v.email)
+      if (sug) e.email = `Parece que el correo está mal escrito. ¿Quisiste decir ${sug}?`
+    }
     if (!/^\+?[\d\s().-]{8,20}$/.test(v.telefono.trim())) e.telefono = 'Escribe un teléfono válido, por ejemplo +56 9 1234 5678'
   }
   if (paso === 1) {

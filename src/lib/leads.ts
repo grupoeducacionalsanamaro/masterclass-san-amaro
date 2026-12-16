@@ -2,6 +2,7 @@
 // Todo son funciones puras (sin acceso a la base de datos) para poder probarlas.
 import { marcaDe } from './institutos-marca'
 import { REGIONES } from './formulario'
+import { limpiarCorreo, sugerirCorreo } from './correo'
 
 export type Tabla = { cabecera: string[]; filas: string[][] }
 
@@ -105,8 +106,14 @@ export function detectarColumnas(cabecera: string[]): Columnas {
 }
 
 export function limpiarEmail(v: string): string | null {
-  const e = v.trim().toLowerCase().replace(/^e:/, '')
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null
+  const e = limpiarCorreo(v)
+  return e ? (sugerirCorreo(e) ?? e) : null
+}
+
+/** ¿El correo traía un error de tipeo que se corrigió solo? */
+export function correoCorregido(v: string): boolean {
+  const e = limpiarCorreo(v)
+  return Boolean(e && sugerirCorreo(e))
 }
 
 /** Quita prefijos de Meta («p:+569…») y espacios; conserva el + inicial. */
