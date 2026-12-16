@@ -53,6 +53,14 @@ export interface ResultadoEnvio {
   errores: number
   omitidos: number
   detalle?: string
+  /** Resend dijo que se agotó el cupo diario de envíos: lo que falta se reintenta más tarde. */
+  cuota?: boolean
+}
+
+export const MSG_CUOTA = 'Se agotó el cupo diario de envíos de correo (Resend). Se reintenta solo cuando se renueve.'
+/** Resend responde «You have reached your daily email sending quota» cuando se acaba el cupo del día. */
+export function esErrorCuota(msg: string | null | undefined): boolean {
+  return /daily email sending quota|daily.*quota|cupo diario de env/i.test(msg ?? '')
 }
 
 const TAM_LOTE = 50
@@ -178,7 +186,8 @@ export async function enviarUno(
     await db.from('envios_correo').update({ estado: 'enviado', resend_id: data?.id ?? null, enviado_en: new Date().toISOString() }).eq('id', fila.id)
     return { ok: true }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
+    const crudo = e instanceof Error ? e.message : String(e)
+    const msg = esErrorCuota(crudo) ? MSG_CUOTA : crudo
     await db.from('envios_correo').update({ estado: 'error', error: msg }).eq('id', fila.id)
     return { ok: false, error: msg }
   }
@@ -245,6 +254,7 @@ ${base.cuerpo}`)) {
   const plantilla = plantillaPropia ?? (await cargarPlantilla(tipo))
   let enviados = 0
   let errores = 0
+  let cuota = false
 
   for (let n = 0; n < lista.length; n += TAM_LOTE) {
     const lote = lista.slice(n, n + TAM_LOTE)
@@ -283,10 +293,26 @@ ${base.cuerpo}`)) {
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
+      if (esErrorCuota(msg)) {
+        // Sin cupo no tiene sentido seguir: se descartan estos intentos (no quedan como «error») y lo que falta se reintenta después
+        await db.from('envios_correo').delete().in('id', [...idPorInsc.values()])
+        cuota = true
+        break
+      }
       await db.from('envios_correo').update({ estado: 'error', error: msg }).in('id', [...idPorInsc.values()])
       errores += lote.length
     }
     if (n + TAM_LOTE < lista.length) await esperar(600) // respeta el límite de tasa de Resend
+  }
+  if (cuota) {
+    const faltan = lista.length - enviados - errores
+    return {
+      enviados,
+      errores,
+      omitidos,
+      cuota: true,
+      detalle: `Se agotó el cupo diario de envíos de correo. Se enviaron ${enviados} y faltan ${faltan}. Cuando se renueve el cupo (o si cambias de plan en Resend), vuelve a presionar el mismo botón: solo se envía a quienes aún no lo recibieron.`,
+    }
   }
   return { enviados, errores, omitidos }
 }
@@ -322,8 +348,10 @@ export async function reintentarErrores(masterclassId: string, userId: string | 
       await db.from('envios_correo').update({ estado: 'enviado', error: null, resend_id: data?.id ?? null, enviado_en: new Date().toISOString(), enviado_por: userId }).eq('id', f.id)
       enviados++
     } catch (e) {
-      await db.from('envios_correo').update({ error: e instanceof Error ? e.message : String(e) }).eq('id', f.id)
+      const crudo = e instanceof Error ? e.message : String(e)
+      await db.from('envios_correo').update({ error: esErrorCuota(crudo) ? MSG_CUOTA : crudo }).eq('id', f.id)
       errores++
+      if (esErrorCuota(crudo)) return { enviados, errores, omitidos: 0, cuota: true, detalle: 'Se agotó el cupo diario de envíos de correo. Reintenta cuando se renueve.' }
     }
     await esperar(550)
   }
@@ -379,4 +407,34 @@ export async function enviarAlertaAdmin(masterclassId: string): Promise<boolean>
   } catch {
     return false
   }
+}
+
+/**
+ * Reintenta las confirmaciones que fallaron solo por falta de cupo diario (últimos 3 días).
+ * Se llama desde el cron; se detiene en cuanto vuelve a faltar cupo.
+ */
+export async function reenviarConfirmacionesPorCuota(limite = 40): Promise<{ enviados: number; cuota: boolean }> {
+  const db = createAdminClient()
+  const desde = new Date(Date.now() - 3 * 86400_000).toISOString()
+  const { data } = await db
+    .from('envios_correo')
+    .select('inscripcion_id')
+    .eq('tipo', 'confirmacion')
+    .eq('estado', 'error')
+    .gte('created_at', desde)
+    .or('error.ilike.%daily email sending quota%,error.ilike.%cupo diario de env%')
+    .limit(limite)
+  let enviados = 0
+  for (const f of data ?? []) {
+    const { data: ya } = await db.from('envios_correo').select('id').eq('inscripcion_id', f.inscripcion_id).eq('tipo', 'confirmacion').eq('estado', 'enviado').limit(1)
+    if (ya?.length) continue
+    const { data: insc } = await db.from('inscripciones').select('id, nombre, email, cancel_token, masterclass_id, estado').eq('id', f.inscripcion_id).maybeSingle()
+    if (!insc || insc.estado !== 'confirmada' || !insc.masterclass_id) continue
+    const ctx = await cargarMasterclass(insc.masterclass_id)
+    if (!ctx || new Date(ctx.m.fecha_hora).getTime() < Date.now()) continue
+    const r = await enviarUno('confirmacion', ctx.m, insc as InscripcionCtx, null, { origen: 'sistema' })
+    if (r.ok) enviados++
+    else if (esErrorCuota(r.error)) return { enviados, cuota: true }
+  }
+  return { enviados, cuota: false }
 }

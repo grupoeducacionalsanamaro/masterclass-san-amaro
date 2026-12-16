@@ -21,7 +21,7 @@ export default async function Dashboard() {
   const supabase = await createClient()
   const ahora = new Date().toISOString()
   // Las tres consultas no dependen entre sí: se lanzan juntas (un solo viaje de espera)
-  const [{ data }, { count: totalInscritos }, { count: interesados }] = await Promise.all([
+  const [{ data }, { count: totalInscritos }, { count: interesados }, { count: sinCupoCorreo }] = await Promise.all([
     supabase
       .from('masterclasses')
       .select('id, titulo, fecha_hora, cupos, estado, instituto:institutos(nombre), acceso:masterclass_acceso(zoom_url), ocupadas:inscripciones(count)')
@@ -32,6 +32,7 @@ export default async function Dashboard() {
       .limit(20),
     supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'confirmada'),
     supabase.from('inscripciones').select('id', { count: 'exact', head: true }).eq('estado', 'interesado'),
+    supabase.from('automatizaciones').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente').not('reintentar_despues', 'is', null),
   ])
   const filas = (data ?? []) as unknown as Fila[]
 
@@ -51,6 +52,18 @@ export default async function Dashboard() {
           <Plus size={19} /> Nueva masterclass
         </Link>
       </Encabezado>
+
+      {(sinCupoCorreo ?? 0) > 0 ? (
+        <div className="aviso warn !block" role="alert">
+          <p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+            <TriangleAlert size={19} /> Se agotó el cupo diario de correos
+          </p>
+          <p style={{ margin: '8px 0 0' }}>
+            Hay {sinCupoCorreo} envío(s) automático(s) en espera. El sistema los reanuda solo cuando se renueve el cupo y envía únicamente a quienes aún no lo recibieron.
+            Para evitar esto, puedes cambiar de plan en Resend.
+          </p>
+        </div>
+      ) : null}
 
       {alertas.length ? (
         <div className="aviso warn !block" role="alert">
